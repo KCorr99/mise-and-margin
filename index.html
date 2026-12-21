@@ -1,0 +1,3309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mise &amp; Margin — Catering Recipe Costing, Orders &amp; Event Scaler</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            alabaster: '#FAF7F2',
+            espresso: '#231B15',
+            terracotta: '#C85A32',
+            terracottaDark: '#A84622',
+            sage: '#3D6B52',
+            sageLight: '#E8F2EC',
+            warmBorder: '#E6DFD5',
+            warmMuted: '#6E645B',
+            warmSurface: '#F3EDE4'
+          },
+          fontFamily: {
+            serif: ['Playfair Display', 'Georgia', 'serif'],
+            sans: ['Plus Jakarta Sans', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #FAF7F2;
+      color: #231B15;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 999px;
+      background: #E6DFD5;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      margin-top: -6px;
+      background-color: #C85A32;
+      height: 18px;
+      width: 18px;
+      border-radius: 50%;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 2px 6px rgba(35, 27, 21, 0.22);
+      transition: transform 0.12s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type=number] {
+      -moz-appearance: textfield;
+    }
+
+    .card-shadow {
+      box-shadow: 0 1px 3px rgba(35, 27, 21, 0.04), 0 6px 20px rgba(35, 27, 21, 0.03);
+    }
+
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #invoicePrintArea, #invoicePrintArea * {
+        visibility: visible;
+      }
+      #invoicePrintArea {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        background: white !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col pb-24 antialiased selection:bg-terracotta/15 selection:text-terracotta">
+
+  <!-- Runtime Error Fallback Banner (hidden unless an unexpected JS error happens) -->
+  <div id="globalErrorBanner" class="hidden bg-red-600 text-white px-4 py-2.5 text-xs font-mono flex items-center justify-between">
+    <span id="globalErrorText">An unexpected error occurred.</span>
+    <button type="button" onclick="resetDemoData()" class="underline font-bold ml-4">Reset App Data</button>
+  </div>
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-warmBorder">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between py-3 gap-3">
+        <!-- Brand Identity -->
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-sage text-white flex items-center justify-center shadow-sm">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v17.25m0 0c-1.472 0-2.882.265-4.185.75M12 20.25c1.472 0 2.882.265 4.185.75M18.75 4.97A48.416 48.416 0 0012 4.5c-2.291 0-4.545.16-6.75.47m13.5 0c1.01.143 2.01.317 3 .52m-3-.52l2.62 10.726c.122.499-.106 1.028-.589 1.202a5.988 5.988 0 01-2.031.352 5.988 5.988 0 01-2.031-.352c-.483-.174-.711-.703-.59-1.202L18.75 4.971zm-16.5.52c.99-.203 1.99-.377 3-.52m0 0l2.62 10.726c.122.499-.106 1.028-.589 1.202a5.989 5.989 0 01-2.031.352 5.989 5.989 0 01-2.031-.352c-.483-.174-.711-.703-.59-1.202L5.25 4.971z" />
+              </svg>
+            </div>
+            <div>
+              <h1 class="font-serif text-xl font-bold tracking-tight text-espresso leading-none">Mise &amp; Margin</h1>
+              <p class="text-xs text-warmMuted mt-0.5">Catering Studio &bull; Costing, Orders &amp; Event Scaling</p>
+            </div>
+          </div>
+
+          <!-- Currency Picker (Mobile/Tablet) -->
+          <div class="flex items-center gap-2 lg:hidden">
+            <select id="currencySelectMobile" aria-label="Currency" class="text-xs font-semibold bg-alabaster border border-warmBorder rounded-lg px-2.5 py-2 text-espresso focus:outline-none focus:border-sage">
+              <option value="USD">$ USD</option>
+              <option value="GMD">D GMD</option>
+              <option value="GBP">£ GBP</option>
+              <option value="EUR">€ EUR</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Primary Navigation Tabs -->
+        <nav class="flex items-center gap-1.5 bg-alabaster p-1 rounded-xl border border-warmBorder overflow-x-auto">
+          <button type="button" onclick="switchTab('calculator')" id="tab-calculator" class="nav-tab flex items-center gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all whitespace-nowrap bg-white text-espresso shadow-sm border border-warmBorder/80">
+            <svg class="w-4 h-4 text-sage" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+            </svg>
+            Recipe Costing
+          </button>
+
+          <button type="button" onclick="switchTab('pantry')" id="tab-pantry" class="nav-tab flex items-center gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium text-warmMuted hover:text-espresso transition-all whitespace-nowrap">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+            </svg>
+            Ingredient Pantry
+            <span id="pantryCountBadge" class="text-xs font-mono bg-warmSurface text-espresso px-1.5 py-0.5 rounded-md">10</span>
+          </button>
+
+          <button type="button" onclick="switchTab('menu')" id="tab-menu" class="nav-tab flex items-center gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium text-warmMuted hover:text-espresso transition-all whitespace-nowrap">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+            </svg>
+            Saved Menu
+            <span id="menuCountBadge" class="text-xs font-mono bg-warmSurface text-espresso px-1.5 py-0.5 rounded-md">2</span>
+          </button>
+
+          <button type="button" onclick="switchTab('orders')" id="tab-orders" class="nav-tab flex items-center gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium text-warmMuted hover:text-espresso transition-all whitespace-nowrap">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+            Orders &amp; Calendar
+            <span id="ordersCountBadge" class="text-xs font-mono bg-terracotta/15 text-terracotta px-1.5 py-0.5 rounded-md font-bold">2</span>
+          </button>
+
+          <button type="button" onclick="switchTab('scaleLog')" id="tab-scaleLog" class="nav-tab flex items-center gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium text-warmMuted hover:text-espresso transition-all whitespace-nowrap">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3" />
+            </svg>
+            Event Scale Log
+            <span id="scaleLogCountBadge" class="text-xs font-mono bg-warmSurface text-espresso px-1.5 py-0.5 rounded-md">1</span>
+          </button>
+        </nav>
+
+        <!-- Desktop Currency Picker -->
+        <div class="hidden lg:flex items-center gap-2.5">
+          <div class="flex items-center gap-1.5 bg-alabaster border border-warmBorder rounded-xl px-3 py-1.5">
+            <span class="text-xs text-warmMuted font-medium">Currency</span>
+            <select id="currencySelectDesktop" aria-label="Currency" class="text-xs font-bold bg-transparent text-espresso focus:outline-none cursor-pointer">
+              <option value="USD">$ USD</option>
+              <option value="GMD">D GMD</option>
+              <option value="GBP">£ GBP</option>
+              <option value="EUR">€ EUR</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast Notification Banner -->
+  <div id="toast" class="fixed bottom-24 right-5 z-50 transform translate-y-20 opacity-0 pointer-events-none transition-all duration-300">
+    <div class="bg-espresso text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-sm font-medium border border-white/10">
+      <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+      <span id="toastMessage">Saved to menu</span>
+    </div>
+  </div>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 1: RECIPE & PRODUCT COSTING CALCULATOR                           -->
+    <!-- ===================================================================== -->
+    <section id="view-calculator" class="space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Left Column: Product Details + Recipe Ingredients + Extra Costs -->
+        <div class="lg:col-span-8 space-y-6">
+
+          <!-- Product / Recipe Header Card -->
+          <div class="bg-white rounded-2xl border border-warmBorder p-5 sm:p-6 card-shadow">
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b border-warmBorder">
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-terracotta">Product Cost Sheet</span>
+                <h2 class="font-serif text-xl sm:text-2xl font-bold text-espresso mt-0.5">Recipe &amp; Batch Yield</h2>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="createNewBlankRecipe()" class="text-xs font-semibold px-3 py-2 rounded-xl border border-warmBorder bg-alabaster hover:bg-warmSurface text-espresso transition flex items-center gap-1.5">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                  New Blank Recipe
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-4">
+              <div class="sm:col-span-6">
+                <label class="block text-xs font-semibold text-warmMuted mb-1.5">Product / Dish Name</label>
+                <input type="text" id="recipeNameInput" oninput="updateRecipeMeta('name', this.value)" placeholder="e.g., Signature Dark Chocolate Cake" class="w-full px-3.5 py-2.5 rounded-xl bg-alabaster border border-warmBorder text-sm font-semibold text-espresso focus:bg-white focus:outline-none focus:border-terracotta transition" />
+              </div>
+
+              <div class="sm:col-span-3">
+                <label class="block text-xs font-semibold text-warmMuted mb-1.5">Category</label>
+                <select id="recipeCategoryInput" onchange="updateRecipeMeta('category', this.value)" class="w-full px-3 py-2.5 rounded-xl bg-alabaster border border-warmBorder text-sm font-medium text-espresso focus:bg-white focus:outline-none focus:border-terracotta transition">
+                  <option value="Cakes & Tortes">Cakes &amp; Tortes</option>
+                  <option value="Pastries & Tarts">Pastries &amp; Tarts</option>
+                  <option value="Cupcakes & Cookies">Cupcakes &amp; Cookies</option>
+                  <option value="Savory Catering">Savory Catering</option>
+                  <option value="Desserts & Mousses">Desserts &amp; Mousses</option>
+                  <option value="Beverages">Beverages</option>
+                </select>
+              </div>
+
+              <div class="sm:col-span-3">
+                <label class="block text-xs font-semibold text-warmMuted mb-1.5">Servings / Slices</label>
+                <div class="relative">
+                  <input type="number" id="recipeServingsInput" min="1" step="1" oninput="updateRecipeMeta('servings', this.value)" class="w-full px-3.5 py-2.5 rounded-xl bg-alabaster border border-warmBorder text-sm font-mono font-semibold text-espresso focus:bg-white focus:outline-none focus:border-terracotta transition" />
+                  <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-warmMuted">pcs</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Recipe Ingredients Breakdown Table Card -->
+          <div class="bg-white rounded-2xl border border-warmBorder p-5 sm:p-6 card-shadow">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div>
+                <h3 class="font-serif text-lg font-bold text-espresso">Recipe Ingredients</h3>
+                <p class="text-xs text-warmMuted mt-0.5">Enter exact recipe amounts in Metric or US units — costs auto-calculate from your Pantry.</p>
+              </div>
+
+              <button type="button" onclick="openQuickAddIngredientModal()" class="text-xs font-semibold px-3 py-2 rounded-xl bg-terracotta/10 text-terracotta hover:bg-terracotta/15 transition flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                New Pantry Item
+              </button>
+            </div>
+
+            <!-- Column Headers (Desktop) -->
+            <div class="hidden sm:grid sm:grid-cols-12 gap-3 px-3 py-2 bg-alabaster rounded-xl border border-warmBorder text-[11px] font-bold uppercase tracking-wider text-warmMuted mb-2">
+              <div class="col-span-5">Ingredient (Bulk Rate)</div>
+              <div class="col-span-2">Qty Used</div>
+              <div class="col-span-2">Unit</div>
+              <div class="col-span-2 text-right">Line Cost</div>
+              <div class="col-span-1 text-right"></div>
+            </div>
+
+            <!-- Dynamic Recipe Ingredient Rows -->
+            <div id="recipeRowsContainer" class="space-y-2.5"></div>
+
+            <!-- Add Row Button -->
+            <div class="mt-4 pt-3 border-t border-warmBorder flex flex-wrap items-center justify-between gap-3">
+              <button type="button" onclick="addRecipeRow()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-espresso text-white text-xs sm:text-sm font-semibold hover:bg-espresso/90 transition shadow-sm">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                Add Ingredient Row
+              </button>
+
+              <div class="text-xs text-warmMuted">
+                Tip: Edit any bulk price in <button type="button" onclick="switchTab('pantry')" class="underline font-semibold text-terracotta hover:text-terracottaDark">Ingredient Pantry</button> to update all recipes automatically.
+              </div>
+            </div>
+          </div>
+
+          <!-- Optional Packaging, Labor & Overhead Card -->
+          <div class="bg-white rounded-2xl border border-warmBorder p-5 sm:p-6 card-shadow">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-lg bg-alabaster border border-warmBorder flex items-center justify-center text-espresso">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+                </div>
+                <div>
+                  <h3 class="font-serif text-base font-bold text-espresso">Packaging, Labor &amp; Kitchen Overhead</h3>
+                  <p class="text-xs text-warmMuted">Optional extras like cake boxes, ribbons, prep labor, or gas/electricity.</p>
+                </div>
+              </div>
+
+              <label class="inline-flex items-center cursor-pointer gap-2">
+                <input type="checkbox" id="includeExtrasToggle" onchange="toggleExtras(this.checked)" class="sr-only peer" />
+                <div class="w-11 h-6 bg-warmBorder peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-sage relative"></div>
+              </label>
+            </div>
+
+            <div id="extrasFieldsContainer" class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-4 pt-4 border-t border-warmBorder">
+              <div>
+                <label class="block text-xs font-semibold text-warmMuted mb-1.5">Packaging / Box / Board</label>
+                <div class="relative">
+                  <span class="currency-symbol-prefix absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-mono font-bold text-warmMuted">$</span>
+                  <input type="number" id="packagingCostInput" min="0" step="0.1" oninput="updateExtraCost('packaging', this.value)" class="w-full pl-8 pr-3 py-2 rounded-xl bg-alabaster border border-warmBorder text-sm font-mono font-semibold text-espresso focus:bg-white focus:outline-none focus:border-terracotta" />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-warmMuted mb-1.5">Prep &amp; Decorating Labor</label>
+                <div class="relative">
+                  <span class="currency-symbol-prefix absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-mono font-bold text-warmMuted">$</span>
+                  <input type="number" id="laborCostInput" min="0" step="0.5" oninput="updateExtraCost('labor', this.value)" class="w-full pl-8 pr-3 py-2 rounded-xl bg-alabaster border border-warmBorder text-sm font-mono font-semibold text-espresso focus:bg-white focus:outline-none focus:border-terracotta" />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-warmMuted mb-1.5">Kitchen Overhead (%)</label>
+                <div class="relative">
+                  <input type="number" id="overheadPctInput" min="0" max="100" step="1" oninput="updateExtraCost('overheadPct', this.value)" class="w-full pl-3.5 pr-8 py-2 rounded-xl bg-alabaster border border-warmBorder text-sm font-mono font-semibold text-espresso focus:bg-white focus:outline-none focus:border-terracotta" />
+                  <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-mono font-bold text-warmMuted">%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Sticky Cost & Profit Margin Pricing Summary -->
+        <div class="lg:col-span-4 lg:sticky lg:top-24 space-y-5">
+          <div class="bg-white rounded-2xl border border-warmBorder p-5 sm:p-6 card-shadow">
+            <div class="flex items-center justify-between pb-3 mb-4 border-b border-warmBorder">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-sage">Live Pricing Summary</span>
+              <span id="servingBadge" class="text-xs font-mono font-semibold bg-alabaster border border-warmBorder px-2.5 py-0.5 rounded-full text-espresso">12 servings</span>
+            </div>
+
+            <!-- Cost Breakdown Lines -->
+            <div class="space-y-2.5 text-sm">
+              <div class="flex items-center justify-between text-warmMuted">
+                <span>Ingredients Total</span>
+                <span id="summaryIngredientsCost" class="font-mono font-semibold text-espresso">$0.00</span>
+              </div>
+              <div id="summaryExtrasRow" class="flex items-center justify-between text-warmMuted">
+                <span>Packaging, Labor &amp; Overhead</span>
+                <span id="summaryExtrasCost" class="font-mono font-semibold text-espresso">$0.00</span>
+              </div>
+              <div class="pt-2.5 border-t border-warmBorder flex items-center justify-between font-bold text-espresso text-base">
+                <span>Total Base Cost</span>
+                <span id="summaryTotalBaseCost" class="font-mono text-lg">$0.00</span>
+              </div>
+            </div>
+
+            <!-- Pricing Strategy Toggle -->
+            <div class="mt-6 pt-5 border-t border-warmBorder">
+              <div class="flex items-center justify-between mb-3">
+                <label class="text-xs font-bold uppercase tracking-wider text-espresso">Pricing Strategy</label>
+                <div class="inline-flex rounded-lg bg-alabaster p-0.5 border border-warmBorder">
+                  <button type="button" id="modeMultiplierBtn" onclick="setPricingMode('multiplier')" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-white text-espresso shadow-sm transition">
+                    Multiplier (×)
+                  </button>
+                  <button type="button" id="modeMarginBtn" onclick="setPricingMode('margin')" class="px-2.5 py-1 rounded-md text-xs font-semibold text-warmMuted hover:text-espresso transition">
+                    Margin (%)
+                  </button>
+                </div>
+              </div>
+
+              <!-- Multiplier Control -->
+              <div id="multiplierControlGroup" class="space-y-2.5 bg-alabaster p-3.5 rounded-xl border border-warmBorder">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-medium text-warmMuted">Cost Multiplier</span>
+                  <div class="flex items-center gap-1">
+                    <input type="number" id="multiplierNumberInput" min="1" max="15" step="0.1" oninput="updatePricingValue(this.value)" class="w-16 text-right font-mono font-bold text-sm bg-white border border-warmBorder rounded-lg px-2 py-1 text-terracotta focus:outline-none focus:border-terracotta" />
+                    <span class="text-xs font-mono font-bold text-espresso">×</span>
+                  </div>
+                </div>
+                <input type="range" id="multiplierRangeInput" min="1" max="8" step="0.1" oninput="updatePricingValue(this.value)" class="w-full" />
+                <div class="flex justify-between text-[11px] font-mono text-warmMuted">
+                  <button type="button" onclick="updatePricingValue(2.0)" class="hover:text-terracotta">2.0×</button>
+                  <button type="button" onclick="updatePricingValue(2.5)" class="hover:text-terracotta">2.5×</button>
+                  <button type="button" onclick="updatePricingValue(3.0)" class="hover:text-terracotta">3.0×</button>
+                  <button type="button" onclick="updatePricingValue(3.5)" class="hover:text-terracotta">3.5×</button>
+                  <button type="button" onclick="updatePricingValue(4.0)" class="hover:text-terracotta">4.0×</button>
+                </div>
+              </div>
+
+              <!-- Margin % Control -->
+              <div id="marginControlGroup" class="hidden space-y-2.5 bg-alabaster p-3.5 rounded-xl border border-warmBorder">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-medium text-warmMuted">Target Profit Margin</span>
+                  <div class="flex items-center gap-1">
+                    <input type="number" id="marginNumberInput" min="5" max="90" step="1" oninput="updatePricingValue(this.value)" class="w-16 text-right font-mono font-bold text-sm bg-white border border-warmBorder rounded-lg px-2 py-1 text-terracotta focus:outline-none focus:border-terracotta" />
+                    <span class="text-xs font-mono font-bold text-espresso">%</span>
+                  </div>
+                </div>
+                <input type="range" id="marginRangeInput" min="10" max="85" step="1" oninput="updatePricingValue(this.value)" class="w-full" />
+                <div class="flex justify-between text-[11px] font-mono text-warmMuted">
+                  <button type="button" onclick="updatePricingValue(50)" class="hover:text-terracotta">50%</button>
+                  <button type="button" onclick="updatePricingValue(60)" class="hover:text-terracotta">60%</button>
+                  <button type="button" onclick="updatePricingValue(65)" class="hover:text-terracotta">65%</button>
+                  <button type="button" onclick="updatePricingValue(70)" class="hover:text-terracotta">70%</button>
+                  <button type="button" onclick="updatePricingValue(75)" class="hover:text-terracotta">75%</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Highlighted Selling Price Box -->
+            <div class="mt-5 rounded-2xl bg-sageLight border border-sage/20 p-4 space-y-3">
+              <div class="flex items-baseline justify-between">
+                <div>
+                  <div class="text-xs font-bold uppercase tracking-wider text-sage">Suggested Selling Price</div>
+                  <div class="text-[11px] text-sage/80">Whole batch / product</div>
+                </div>
+                <div id="summarySellingPrice" class="font-serif text-3xl font-bold text-sage">$0.00</div>
+              </div>
+
+              <div class="pt-2.5 border-t border-sage/15 grid grid-cols-2 gap-3">
+                <div class="bg-white/80 rounded-xl p-2.5">
+                  <div class="text-[11px] text-warmMuted font-medium">Price / Serving</div>
+                  <div id="summaryPricePerServing" class="font-mono text-base font-bold text-espresso mt-0.5">$0.00</div>
+                  <div id="summaryCostPerServing" class="text-[10px] font-mono text-warmMuted">Cost: $0.00</div>
+                </div>
+                <div class="bg-white/80 rounded-xl p-2.5">
+                  <div class="text-[11px] text-warmMuted font-medium">Net Profit</div>
+                  <div id="summaryNetProfit" class="font-mono text-base font-bold text-sage mt-0.5">+$0.00</div>
+                  <div id="summaryMarginBadge" class="text-[10px] font-mono text-sage font-semibold">66.7% margin</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Save Action -->
+            <button type="button" onclick="saveCurrentRecipeToMenu()" class="mt-5 w-full py-3.5 px-4 rounded-xl bg-terracotta hover:bg-terracottaDark text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+              Save Product to Menu
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 2: INGREDIENT PANTRY DATABASE                                    -->
+    <!-- ===================================================================== -->
+    <section id="view-pantry" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-warmBorder p-5 sm:p-6 card-shadow">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 mb-5 border-b border-warmBorder">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-terracotta">Bulk Purchase Database</span>
+            <h2 class="font-serif text-2xl font-bold text-espresso mt-0.5">Ingredient Pantry</h2>
+            <p class="text-xs sm:text-sm text-warmMuted mt-1">Store what you pay for bulk bags, tubs, bottles, or cartons. Recipes convert automatically to grams, ml, cups, or pieces.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <input type="text" id="pantrySearchInput" oninput="renderPantryTable()" placeholder="Search ingredients..." class="w-full sm:w-64 px-3.5 py-2.5 rounded-xl bg-alabaster border border-warmBorder text-sm text-espresso focus:bg-white focus:outline-none focus:border-terracotta" />
+          </div>
+        </div>
+
+        <!-- Inline Add New Ingredient Form -->
+        <form onsubmit="handleAddPantryItem(event)" class="bg-alabaster rounded-2xl border border-warmBorder p-4">
+          <div class="text-xs font-bold uppercase tracking-wider text-espresso mb-3">+ Add New Bulk Ingredient</div>
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+            <div class="sm:col-span-4">
+              <label class="block text-xs font-semibold text-warmMuted mb-1">Ingredient Name</label>
+              <input type="text" id="newIngName" required placeholder="e.g., Almond Flour" class="w-full px-3 py-2 rounded-xl bg-white border border-warmBorder text-sm font-medium text-espresso focus:outline-none focus:border-terracotta" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold text-warmMuted mb-1">Pack Size</label>
+              <input type="number" id="newIngQty" required min="0.01" step="any" placeholder="1" class="w-full px-3 py-2 rounded-xl bg-white border border-warmBorder text-sm font-mono font-semibold text-espresso focus:outline-none focus:border-terracotta" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold text-warmMuted mb-1">Unit</label>
+              <select id="newIngUnit" class="w-full px-2.5 py-2 rounded-xl bg-white border border-warmBorder text-sm font-mono font-medium text-espresso focus:outline-none focus:border-terracotta">
+                <option value="kg">kg</option>
+                <option value="g">g</option>
+                <option value="lb">lb</option>
+                <option value="oz">oz</option>
+                <option value="L">L</option>
+                <option value="ml">ml</option>
+                <option value="pcs">pcs</option>
+              </select>
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold text-warmMuted mb-1">Bulk Price</label>
+              <div class="relative">
+                <span class="currency-symbol-prefix absolute left-3 top-1/2 -translate-y-1/2 text-xs font-mono font-bold text-warmMuted">$</span>
+                <input type="number" id="newIngPrice" required min="0" step="0.01" placeholder="12.50" class="w-full pl-7 pr-2.5 py-2 rounded-xl bg-white border border-warmBorder text-sm font-mono font-semibold text-espresso focus:outline-none focus:border-terracotta" />
+              </div>
+            </div>
+            <div class="sm:col-span-2">
+              <button type="submit" class="w-full py-2 px-4 rounded-xl bg-sage hover:bg-sage/90 text-white text-sm font-semibold shadow-sm transition">
+                + Add Item
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <!-- Pantry Table Card -->
+      <div class="bg-white rounded-2xl border border-warmBorder overflow-hidden card-shadow">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="bg-alabaster border-b border-warmBorder text-[11px] font-bold uppercase tracking-wider text-warmMuted">
+                <th class="py-3.5 px-4 sm:px-6">Ingredient Name</th>
+                <th class="py-3.5 px-3">Pack Size</th>
+                <th class="py-3.5 px-3">Unit</th>
+                <th class="py-3.5 px-3">Purchase Price</th>
+                <th class="py-3.5 px-4">Normalized Rate</th>
+                <th class="py-3.5 px-4 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="pantryTableBody" class="divide-y divide-warmBorder"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 3: SAVED MENU CATALOG                                            -->
+    <!-- ===================================================================== -->
+    <section id="view-menu" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-warmBorder p-5 sm:p-6 card-shadow flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-sage">Catering Catalog</span>
+          <h2 class="font-serif text-2xl font-bold text-espresso mt-0.5">Saved Menu &amp; Price List</h2>
+          <p class="text-xs sm:text-sm text-warmMuted mt-1">Your costed cakes, pastries, and dishes ready to quote or load back into the calculator.</p>
+        </div>
+        <button type="button" onclick="createNewBlankRecipe(); switchTab('calculator');" class="px-4 py-2.5 rounded-xl bg-terracotta hover:bg-terracottaDark text-white text-xs sm:text-sm font-semibold transition shadow-sm self-start sm:self-center">
+          + Price New Product
+        </button>
+      </div>
+
+      <div id="savedMenuGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 4: ORDERS & CALENDAR                                             -->
+    <!-- ===================================================================== -->
+    <section id="view-orders" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-warmBorder p-5 sm:p-6 card-shadow space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-terracotta">Client Bookings &amp; Schedule</span>
+            <h2 class="font-serif text-2xl font-bold text-espresso mt-0.5">Orders &amp; Delivery Calendar</h2>
+            <p class="text-xs sm:text-sm text-warmMuted mt-1">Track custom cake tiers, flavors, inspiration photos, deposits, and Google Maps delivery pins.</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <!-- Toggle Board vs Calendar -->
+            <div class="inline-flex rounded-xl bg-alabaster p-1 border border-warmBorder">
+              <button type="button" id="ordersModeBoardBtn" onclick="setOrdersViewMode('board')" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-white text-espresso shadow-sm transition flex items-center gap-1.5">
+                Order Board
+              </button>
+              <button type="button" id="ordersModeCalendarBtn" onclick="setOrdersViewMode('calendar')" class="px-3.5 py-2 rounded-lg text-xs font-semibold text-warmMuted hover:text-espresso transition flex items-center gap-1.5">
+                Calendar View
+              </button>
+            </div>
+
+            <button type="button" onclick="openOrderModal()" class="px-4 py-2.5 rounded-xl bg-terracotta hover:bg-terracottaDark text-white text-xs sm:text-sm font-semibold transition shadow-sm flex items-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+              New Order
+            </button>
+          </div>
+        </div>
+
+        <!-- KPI Summary Strip -->
+        <div id="ordersKpiStrip" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+      </div>
+
+      <!-- Board Sub-View -->
+      <div id="ordersBoardView" class="space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" data-filter="upcoming" onclick="setOrderFilter('upcoming')" class="order-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-sage text-white transition">Upcoming</button>
+            <button type="button" data-filter="In Prep" onclick="setOrderFilter('In Prep')" class="order-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white border border-warmBorder text-warmMuted hover:text-espresso transition">In Prep</button>
+            <button type="button" data-filter="Ready" onclick="setOrderFilter('Ready')" class="order-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white border border-warmBorder text-warmMuted hover:text-espresso transition">Ready / Delivered</button>
+            <button type="button" data-filter="all" onclick="setOrderFilter('all')" class="order-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white border border-warmBorder text-warmMuted hover:text-espresso transition">All Orders</button>
+          </div>
+
+          <input type="text" id="orderSearchInput" oninput="renderOrdersCards()" placeholder="Search client, cake flavor, dish..." class="w-full sm:w-64 px-3.5 py-2 rounded-xl bg-white border border-warmBorder text-xs sm:text-sm text-espresso focus:outline-none focus:border-terracotta" />
+        </div>
+
+        <div id="ordersCardsGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-5"></div>
+      </div>
+
+      <!-- Monthly Calendar Sub-View -->
+      <div id="ordersCalendarView" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div class="lg:col-span-8 bg-white rounded-2xl border border-warmBorder p-5 card-shadow space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 id="calendarMonthLabel" class="font-serif text-xl font-bold text-espresso">Month Year</h3>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="changeCalendarMonth(-1)" class="px-3 py-1.5 rounded-lg bg-alabaster border border-warmBorder text-xs font-bold text-espresso hover:bg-warmSurface">&larr;</button>
+              <button type="button" onclick="jumpCalendarToday()" class="px-3 py-1.5 rounded-lg bg-alabaster border border-warmBorder text-xs font-semibold text-espresso hover:bg-warmSurface">Today</button>
+              <button type="button" onclick="changeCalendarMonth(1)" class="px-3 py-1.5 rounded-lg bg-alabaster border border-warmBorder text-xs font-bold text-espresso hover:bg-warmSurface">&rarr;</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-bold uppercase tracking-wider text-warmMuted">
+            <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+          </div>
+
+          <div id="calendarDaysGrid" class="grid grid-cols-7 gap-1.5"></div>
+        </div>
+
+        <!-- Selected Day Agenda Panel -->
+        <div class="lg:col-span-4 bg-white rounded-2xl border border-warmBorder p-5 card-shadow space-y-4">
+          <div class="flex items-center justify-between border-b border-warmBorder pb-3">
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-terracotta">Selected Day</span>
+              <h4 id="selectedDateHeading" class="font-serif text-lg font-bold text-espresso">Date</h4>
+            </div>
+            <button type="button" onclick="openOrderModalForSelectedDate()" class="px-3 py-1.5 rounded-lg bg-terracotta text-white text-xs font-semibold hover:bg-terracottaDark transition">
+              + Add
+            </button>
+          </div>
+          <div id="selectedDayOrdersList" class="space-y-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 5: EVENT SCALE LOG (FIRST-TIME LARGE ORDER & AUTO-SCALER)        -->
+    <!-- ===================================================================== -->
+    <section id="view-scaleLog" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-warmBorder p-5 sm:p-6 card-shadow flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-sage">Real-World Batch Memory</span>
+          <h2 class="font-serif text-2xl font-bold text-espresso mt-0.5">Event Purchase Log &amp; Portion Re-Scaler</h2>
+          <p class="text-xs sm:text-sm text-warmMuted mt-1">Log everything you bought for a big first-time catering job (e.g., 200 portions) and auto-scale quantities &amp; budget for 50, 100, or 300 guests next time.</p>
+        </div>
+        <button type="button" onclick="toggleNewScaleLogForm()" class="px-4 py-2.5 rounded-xl bg-sage hover:bg-sage/90 text-white text-xs sm:text-sm font-semibold transition shadow-sm self-start sm:self-center whitespace-nowrap">
+          + Log New Event Purchase
+        </button>
+      </div>
+
+      <!-- Collapsible Log New Event Form -->
+      <form id="newScaleLogForm" onsubmit="handleSaveNewScaleLog(event)" class="hidden bg-white rounded-2xl border-2 border-sage/30 p-5 sm:p-6 card-shadow space-y-4">
+        <div class="flex items-center justify-between border-b border-warmBorder pb-3">
+          <h3 class="font-serif text-lg font-bold text-espresso">Record a Large Catering Purchase</h3>
+          <button type="button" onclick="toggleNewScaleLogForm(false)" class="text-xs font-semibold text-warmMuted hover:text-espresso">Close &times;</button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+          <div class="sm:col-span-6">
+            <label class="block text-xs font-semibold text-warmMuted mb-1">Dish / Event Title *</label>
+            <input type="text" id="scaleLogTitleInput" required placeholder="e.g., Chicken & Vermicelli with Onions" class="w-full px-3.5 py-2 rounded-xl bg-alabaster border border-warmBorder text-sm font-semibold text-espresso focus:outline-none focus:border-sage" />
+          </div>
+          <div class="sm:col-span-3">
+            <label class="block text-xs font-semibold text-warmMuted mb-1">Portions Catered *</label>
+            <input type="number" id="scaleLogPortionsInput" required min="1" placeholder="200" class="w-full px-3.5 py-2 rounded-xl bg-alabaster border border-warmBorder text-sm font-mono font-bold text-espresso focus:outline-none focus:border-sage" />
+          </div>
+          <div class="sm:col-span-3">
+            <label class="block text-xs font-semibold text-warmMuted mb-1">Event Date</label>
+            <input type="date" id="scaleLogDateInput" class="w-full px-3.5 py-2 rounded-xl bg-alabaster border border-warmBorder text-sm font-mono text-espresso focus:outline-none focus:border-sage" />
+          </div>
+          <div class="sm:col-span-12">
+            <label class="block text-xs font-semibold text-warmMuted mb-1">Post-Event Kitchen Notes</label>
+            <input type="text" id="scaleLogNotesInput" placeholder="e.g., Onions cooked down a lot — buy 10% more next time; chicken portion size was ideal." class="w-full px-3.5 py-2 rounded-xl bg-alabaster border border-warmBorder text-sm text-espresso focus:outline-none focus:border-sage" />
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-espresso">Bulk Supplies Purchased</span>
+            <button type="button" onclick="addScaleLogDraftRow()" class="text-xs font-semibold text-terracotta hover:underline">+ Add Purchased Item</button>
+          </div>
+          <div id="scaleLogDraftRowsContainer" class="space-y-2"></div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="toggleNewScaleLogForm(false)" class="px-4 py-2 rounded-xl border border-warmBorder text-xs font-semibold text-warmMuted">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-sage text-white text-xs sm:text-sm font-semibold hover:bg-sage/90">Save Event Log</button>
+        </div>
+      </form>
+
+      <!-- Saved Scale Logs List -->
+      <div id="scaleLogsListContainer" class="space-y-6"></div>
+    </section>
+
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- STICKY BOTTOM QUICK-NAVIGATION DOCK                                   -->
+  <!-- ===================================================================== -->
+  <div class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-warmBorder shadow-[0_-4px_20px_rgba(35,27,21,0.06)]">
+    <div class="max-w-4xl mx-auto px-2 py-2 grid grid-cols-5 gap-1">
+      <button type="button" id="dock-calculator" onclick="switchTab('calculator')" class="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2 px-2 rounded-xl text-[11px] sm:text-xs font-semibold text-sage bg-sageLight/70 transition">
+        <span>🧮</span>
+        <span>Costing</span>
+      </button>
+      <button type="button" id="dock-pantry" onclick="switchTab('pantry')" class="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2 px-2 rounded-xl text-[11px] sm:text-xs font-medium text-warmMuted hover:text-espresso transition">
+        <span>📦</span>
+        <span>Pantry (<span id="dockPantryBadge">10</span>)</span>
+      </button>
+      <button type="button" id="dock-menu" onclick="switchTab('menu')" class="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2 px-2 rounded-xl text-[11px] sm:text-xs font-medium text-warmMuted hover:text-espresso transition">
+        <span>📖</span>
+        <span>Menu</span>
+      </button>
+      <button type="button" id="dock-orders" onclick="switchTab('orders')" class="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2 px-2 rounded-xl text-[11px] sm:text-xs font-medium text-warmMuted hover:text-espresso transition">
+        <span>📅</span>
+        <span>Orders (<span id="dockOrdersBadge">2</span>)</span>
+      </button>
+      <button type="button" id="dock-scaleLog" onclick="switchTab('scaleLog')" class="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2 px-2 rounded-xl text-[11px] sm:text-xs font-medium text-warmMuted hover:text-espresso transition">
+        <span>⚖️</span>
+        <span>Scale Log</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- QUICK ADD INGREDIENT MODAL                                            -->
+  <!-- ===================================================================== -->
+  <div id="quickAddModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso/55 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl border border-warmBorder max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-warmBorder pb-3">
+        <h3 class="font-serif text-lg font-bold text-espresso">Quick Add Bulk Ingredient</h3>
+        <button type="button" onclick="closeQuickAddModal()" class="text-warmMuted hover:text-espresso text-lg font-bold">&times;</button>
+      </div>
+      <form onsubmit="handleQuickAddSubmit(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-warmMuted mb-1">Ingredient Name *</label>
+          <input type="text" id="modalIngName" required placeholder="e.g., Cream Cheese" class="w-full px-3.5 py-2 rounded-xl bg-alabaster border border-warmBorder text-sm font-semibold text-espresso focus:outline-none focus:border-terracotta" />
+        </div>
+        <div class="grid grid-cols-3 gap-2.5">
+          <div>
+            <label class="block text-xs font-semibold text-warmMuted mb-1">Pack Qty *</label>
+            <input type="number" id="modalIngQty" required min="0.01" step="any" value="1" class="w-full px-3 py-2 rounded-xl bg-alabaster border border-warmBorder text-sm font-mono font-semibold text-espresso focus:outline-none focus:border-terracotta" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-warmMuted mb-1">Unit</label>
+            <select id="modalIngUnit" class="w-full px-2.5 py-2 rounded-xl bg-alabaster border border-warmBorder text-sm font-mono text-espresso focus:outline-none focus:border-terracotta">
+              <option value="kg">kg</option>
+              <option value="g">g</option>
+              <option value="lb">lb</option>
+              <option value="oz">oz</option>
+              <option value="L">L</option>
+              <option value="ml">ml</option>
+              <option value="pcs">pcs</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-warmMuted mb-1">Pack Price *</label>
+            <input type="number" id="modalIngPrice" required min="0" step="0.01" placeholder="9.50" class="w-full px-3 py-2 rounded-xl bg-alabaster border border-warmBorder text-sm font-mono font-semibold text-espresso focus:outline-none focus:border-terracotta" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeQuickAddModal()" class="px-4 py-2 rounded-xl border border-warmBorder text-xs font-semibold text-warmMuted">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-terracotta text-white text-xs sm:text-sm font-semibold hover:bg-terracottaDark">Save &amp; Add to Recipe</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- ORDER BUILDER MODAL (CAKES, CATERING, PHOTOS & GOOGLE MAPS PIN)       -->
+  <!-- ===================================================================== -->
+  <div id="orderModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso/55 backdrop-blur-xs p-3 sm:p-5 overflow-y-auto">
+    <div class="bg-white rounded-2xl border border-warmBorder max-w-2xl w-full my-auto shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-6 py-4 bg-alabaster border-b border-warmBorder">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-terracotta">Client Booking Form</span>
+          <h3 id="orderModalTitle" class="font-serif text-xl font-bold text-espresso">Create New Order</h3>
+        </div>
+        <button type="button" onclick="closeOrderModal()" class="p-1.5 rounded-lg text-warmMuted hover:text-espresso">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form onsubmit="handleOrderFormSubmit(event)" class="p-6 space-y-5 max-h-[82vh] overflow-y-auto">
+        <input type="hidden" id="orderIdInput" />
+        <input type="hidden" id="orderTypeInput" value="cake" />
+
+        <!-- Order Type Selector -->
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-warmMuted mb-2">Order Type</label>
+          <div class="grid grid-cols-3 gap-2.5">
+            <button type="button" id="typeBtn-cake" onclick="selectOrderType('cake')" class="order-type-btn py-2.5 px-3 rounded-xl border-2 border-sage bg-sageLight text-sage text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition">
+              🎂 Custom Cake
+            </button>
+            <button type="button" id="typeBtn-catering" onclick="selectOrderType('catering')" class="order-type-btn py-2.5 px-3 rounded-xl border border-warmBorder bg-alabaster text-warmMuted text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition">
+              🍲 Event Catering
+            </button>
+            <button type="button" id="typeBtn-custom" onclick="selectOrderType('custom')" class="order-type-btn py-2.5 px-3 rounded-xl border border-warmBorder bg-alabaster text-warmMuted text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition">
+              ✨ Custom / Other
+            </button>
+          </div>
+        </div>
+
+        <!-- Client & Event Date/Time -->
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3.5">
+          <div class="sm:col-span-6">
+            <label class="block text-xs font-semibold text-warmMuted mb-1">Client Name *</label>
+            <input type="text" id="orderClientName" required placeholder="e.g., Mariama Jallow" class="w-full px-3.5 py-2 rounded-xl bg-alabaster border border-warmBorder text-sm font-semibold text-espresso focus:outline-none focus:border-sage" />
+          </div>
+          <div class="sm:col-span-6">
+            <label class="block text-xs font-semibold text-warmMuted mb-1">Client Phone / WhatsApp</label>
+            <input type="text" id="orderClientPhone" placeholder="e.g., +220 700 1234" class="w-full px-3.5 py-2 rounded-xl bg-alabaster border border-warmBorder text-sm font-mono text-espresso focus:outline-none focus:border-sage" />
+          </div>
+          <div class="sm:col-span-4">
+            <label class="block text-xs font-semibold text-warmMuted mb-1">Event / Due Date *</label>
+            <input type="date" id="orderEventDate" required class="w-full px-3 py-2 rounded-xl bg-alabaster border border-warmBorder text-sm font-mono text-espresso focus:outline-none focus:border-sage" />
+          </div>
+          <div class="sm:col-span-4">
+            <label class="block text-xs font-semibold text-warmMuted mb-1">Due Time</label>
+            <input type="time" id="orderEventTime" value="14:00" class="w-full px-3 py-2 rounded-xl bg-alabaster border border-warmBorder text-sm font-mono text-espresso focus:outline-none focus:border-sage" />
+          </div>
+          <div class="sm:col-span-4">
+            <label class="block text-xs font-semibold text-warmMuted mb-1">Order Status</label>
+            <select id="orderStatus" class="w-full px-3 py-2 rounded-xl bg-alabaster border border-warmBorder text-sm font-semibold text-espresso focus:outline-none focus:border-sage">
+              <option value="Inquiry">Inquiry</option>
+              <option value="Confirmed" selected>Confirmed</option>
+              <option value="In Prep">In Prep</option>
+              <option value="Ready">Ready</option>
+              <option value="Delivered">Delivered</option>
+            </select>
+          </div>
+          <div class="sm:col-span-12">
+            <label class="block text-xs font-semibold text-warmMuted mb-1">Order Headline / Summary *</label>
+            <input type="text" id="orderTitle" required placeholder="e.g., 2-Tier Chocolate Ganache Wedding Cake" class="w-full px-3.5 py-2 rounded-xl bg-alabaster border border-warmBorder text-sm font-semibold text-espresso focus:outline-none focus:border-sage" />
+          </div>
+        </div>
+
+        <!-- Custom Cake Specific Fields -->
+        <div id="cakeSpecificFields" class="bg-alabaster rounded-2xl border border-warmBorder p-4 space-y-3">
+          <div class="text-xs font-bold uppercase tracking-wider text-terracotta">🎂 Custom Cake Specifications</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-warmMuted mb-1">Size &amp; Tiers</label>
+              <input type="text" id="cakeSizeInput" placeholder="e.g., 8-inch 3-layer or 2-Tier (8+6)" class="w-full px-3 py-2 rounded-xl bg-white border border-warmBorder text-xs sm:text-sm text-espresso focus:outline-none focus:border-terracotta" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-warmMuted mb-1">Sponge / Cake Flavor</label>
+              <input type="text" id="cakeFlavorInput" placeholder="e.g., Rich Belgian Chocolate & Espresso" class="w-full px-3 py-2 rounded-xl bg-white border border-warmBorder text-xs sm:text-sm text-espresso focus:outline-none focus:border-terracotta" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-warmMuted mb-1">Filling &amp; Frosting Style</label>
+              <input type="text" id="cakeFillingInput" placeholder="e.g., Salted Caramel + Smooth Cream Cheese" class="w-full px-3 py-2 rounded-xl bg-white border border-warmBorder text-xs sm:text-sm text-espresso focus:outline-none focus:border-terracotta" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-warmMuted mb-1">Message / Cake Inscription</label>
+              <input type="text" id="cakeInscriptionInput" placeholder='e.g., "Happy 30th Birthday Amina!"' class="w-full px-3 py-2 rounded-xl bg-white border border-warmBorder text-xs sm:text-sm text-espresso focus:outline-none focus:border-terracotta" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-warmMuted mb-1.5">Dietary &amp; Allergy Tags</label>
+            <div class="flex flex-wrap gap-2 text-xs">
+              <label class="inline-flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-lg border border-warmBorder cursor-pointer"><input type="checkbox" value="Halal" class="dietary-checkbox accent-sage" /> Halal</label>
+              <label class="inline-flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-lg border border-warmBorder cursor-pointer"><input type="checkbox" value="Nut-Free" class="dietary-checkbox accent-sage" /> Nut-Free</label>
+              <label class="inline-flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-lg border border-warmBorder cursor-pointer"><input type="checkbox" value="Eggless" class="dietary-checkbox accent-sage" /> Eggless</label>
+              <label class="inline-flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-lg border border-warmBorder cursor-pointer"><input type="checkbox" value="Gluten-Free" class="dietary-checkbox accent-sage" /> Gluten-Free</label>
+              <label class="inline-flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-lg border border-warmBorder cursor-pointer"><input type="checkbox" value="Less Sugar" class="dietary-checkbox accent-sage" /> Less Sugar</label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Event Catering Specific Fields -->
+        <div id="cateringSpecificFields" class="hidden bg-alabaster rounded-2xl border border-warmBorder p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-sage">🍲 Event Catering Details</span>
+            <select onchange="appendSavedMenuToOrder(this)" class="text-xs font-semibold bg-white border border-warmBorder rounded-lg px-2.5 py-1.5 text-espresso focus:outline-none">
+              <option value="">+ Pull from Saved Menu...</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-warmMuted mb-1">Guest Count (Portions)</label>
+              <input type="number" id="cateringGuestsInput" min="1" value="50" class="w-full px-3 py-2 rounded-xl bg-white border border-warmBorder text-sm font-mono font-bold text-espresso focus:outline-none focus:border-sage" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-warmMuted mb-1">Serving Style</label>
+              <select id="cateringStyleInput" class="w-full px-3 py-2 rounded-xl bg-white border border-warmBorder text-sm text-espresso focus:outline-none focus:border-sage">
+                <option value="Buffet / Chafing Dishes">Buffet / Chafing Dishes</option>
+                <option value="Individual Boxed Meals">Individual Boxed Meals</option>
+                <option value="Drop-Off Foil Trays">Drop-Off Foil Trays</option>
+                <option value="Plated Service">Plated Service</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-warmMuted mb-1">Menu Items, Sides &amp; Equipment</label>
+            <textarea id="cateringMenuNotesInput" rows="2" placeholder="List dishes, sides, warmers, plates..." class="w-full px-3 py-2 rounded-xl bg-white border border-warmBorder text-xs sm:text-sm text-espresso focus:outline-none focus:border-sage"></textarea>
+          </div>
+        </div>
+
+        <!-- Custom / General Order Fields -->
+        <div id="customSpecificFields" class="hidden bg-alabaster rounded-2xl border border-warmBorder p-4 space-y-2">
+          <div class="text-xs font-bold uppercase tracking-wider text-espresso">✨ Custom Order Details</div>
+          <textarea id="customDetailsInput" rows="3" placeholder="Describe quantities, packaging, flavors, or custom requests..." class="w-full px-3 py-2 rounded-xl bg-white border border-warmBorder text-xs sm:text-sm text-espresso focus:outline-none focus:border-sage"></textarea>
+        </div>
+
+        <!-- Inspiration / Reference Photo Upload -->
+        <div class="bg-alabaster rounded-2xl border border-warmBorder p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-bold uppercase tracking-wider text-espresso">📸 Client Inspiration / Reference Photos</div>
+              <p class="text-[11px] text-warmMuted">Attach design examples sent by your client.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="addSampleInspirationSwatch()" class="px-2.5 py-1.5 rounded-lg bg-white border border-warmBorder text-[11px] font-semibold text-warmMuted hover:text-espresso">
+                + Sample Ref
+              </button>
+              <label class="px-3 py-1.5 rounded-lg bg-espresso text-white text-xs font-semibold cursor-pointer hover:bg-espresso/90 transition">
+                Upload Photo
+                <input type="file" accept="image/*" multiple onchange="handleOrderPhotoUpload(event)" class="hidden" />
+              </label>
+            </div>
+          </div>
+          <div id="orderPhotoPreviews" class="flex flex-wrap gap-2.5"></div>
+        </div>
+
+        <!-- Fulfillment, Google Maps Pin & Payment -->
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3.5">
+          <div class="sm:col-span-4">
+            <label class="block text-xs font-semibold text-warmMuted mb-1">Fulfillment</label>
+            <select id="orderFulfillment" onchange="toggleDeliveryFields()" class="w-full px-3 py-2 rounded-xl bg-alabaster border border-warmBorder text-sm font-semibold text-espresso focus:outline-none focus:border-sage">
+              <option value="Pickup">Kitchen Pickup</option>
+              <option value="Delivery">Delivery</option>
+            </select>
+          </div>
+
+          <!-- Delivery Address & Google Maps Coordinates Panel -->
+          <div id="deliveryAddressBox" class="hidden sm:col-span-12 bg-sageLight/55 rounded-2xl border border-sage/25 p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-sage">📍 Delivery Location &amp; Google Maps Pin</span>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" id="captureGpsBtn" onclick="captureCurrentGpsLocation()" class="px-2.5 py-1.5 rounded-lg bg-sage text-white text-[11px] font-semibold hover:bg-sage/90 transition flex items-center gap-1">
+                  Use My Current GPS Location
+                </button>
+                <button type="button" onclick="copyClientLocationRequest()" class="px-2.5 py-1.5 rounded-lg bg-white border border-sage/30 text-espresso text-[11px] font-semibold hover:bg-warmSurface transition">
+                  Copy Client Location Request
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-warmMuted mb-1">Google Coordinates or Maps Share Link</label>
+                <input type="text" id="orderMapsLocation" oninput="updateMapsPinPreview()" placeholder="e.g., 13.4385, -16.7192 or https://maps.app.goo.gl/..." class="w-full px-3 py-2 rounded-xl bg-white border border-warmBorder text-xs sm:text-sm font-mono text-espresso focus:outline-none focus:border-sage" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-warmMuted mb-1">Street / Compound Landmark</label>
+                <input type="text" id="orderAddress" oninput="updateMapsPinPreview()" placeholder="e.g., Kerr Serign, blue gate after pharmacy" class="w-full px-3 py-2 rounded-xl bg-white border border-warmBorder text-xs sm:text-sm text-espresso focus:outline-none focus:border-sage" />
+              </div>
+            </div>
+
+            <!-- Live Pin Verification Bar -->
+            <div id="mapsPinPreviewBox" class="hidden items-center justify-between gap-2 bg-white rounded-xl px-3 py-2 border border-sage/25 text-xs">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2 h-2 rounded-full bg-sage shrink-0"></span>
+                <span id="mapsPinPreviewLabel" class="font-mono text-espresso truncate">GPS Pin Ready</span>
+              </div>
+              <a id="mapsPinVerifyLink" href="#" target="_blank" rel="noopener noreferrer" class="shrink-0 font-bold text-terracotta hover:underline">
+                Test in Google Maps &#8599;
+              </a>
+            </div>
+          </div>
+
+          <!-- Financials -->
+          <div class="sm:col-span-4">
+            <label class="block text-xs font-semibold text-warmMuted mb-1">Total Order Price *</label>
+            <div class="relative">
+              <span class="currency-symbol-prefix absolute left-3 top-1/2 -translate-y-1/2 text-xs font-mono font-bold text-warmMuted">$</span>
+              <input type="number" id="orderTotalPrice" required min="0" step="0.01" value="120" oninput="updateOrderModalBalance()" class="w-full pl-7 pr-3 py-2 rounded-xl bg-alabaster border border-warmBorder text-sm font-mono font-bold text-espresso focus:outline-none focus:border-sage" />
+            </div>
+          </div>
+
+          <div class="sm:col-span-4">
+            <label class="block text-xs font-semibold text-warmMuted mb-1">Deposit Paid</label>
+            <div class="relative">
+              <span class="currency-symbol-prefix absolute left-3 top-1/2 -translate-y-1/2 text-xs font-mono font-bold text-warmMuted">$</span>
+              <input type="number" id="orderDepositPaid" min="0" step="0.01" value="60" oninput="updateOrderModalBalance()" class="w-full pl-7 pr-3 py-2 rounded-xl bg-alabaster border border-warmBorder text-sm font-mono font-bold text-sage focus:outline-none focus:border-sage" />
+            </div>
+          </div>
+
+          <div class="sm:col-span-4">
+            <label class="block text-xs font-semibold text-warmMuted mb-1">Balance Due</label>
+            <div id="orderModalBalanceDisplay" class="px-3 py-2 rounded-xl bg-sageLight border border-sage/20 font-mono text-sm font-bold text-sage">
+              $60.00
+            </div>
+          </div>
+
+          <div class="sm:col-span-12">
+            <label class="block text-xs font-semibold text-warmMuted mb-1">Extra Kitchen / Client Notes</label>
+            <input type="text" id="orderGeneralNotes" placeholder="Any special instructions, setup notes, or reminders..." class="w-full px-3 py-2 rounded-xl bg-alabaster border border-warmBorder text-sm text-espresso focus:outline-none focus:border-sage" />
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2.5 pt-2">
+          <button type="button" onclick="closeOrderModal()" class="px-4 py-2.5 rounded-xl border border-warmBorder text-xs font-semibold text-warmMuted hover:text-espresso">
+            Cancel
+          </button>
+          <button type="submit" class="px-6 py-2.5 rounded-xl bg-terracotta hover:bg-terracottaDark text-white text-sm font-semibold shadow-sm transition">
+            Save Order
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- PRINTABLE / COPYABLE CLIENT INVOICE & KITCHEN PREP SHEET MODAL        -->
+  <!-- ===================================================================== -->
+  <div id="invoiceModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso/55 backdrop-blur-xs p-3 sm:p-5 overflow-y-auto">
+    <div class="bg-white rounded-2xl border border-warmBorder max-w-xl w-full my-auto shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-3.5 bg-alabaster border-b border-warmBorder">
+        <span class="text-xs font-bold uppercase tracking-wider text-sage">Client Invoice &amp; Kitchen Prep Sheet</span>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="copyInvoiceText()" class="px-3 py-1.5 rounded-lg bg-sage text-white text-xs font-semibold hover:bg-sage/90 transition">
+            Copy Summary
+          </button>
+          <button type="button" onclick="window.print()" class="px-3 py-1.5 rounded-lg bg-espresso text-white text-xs font-semibold hover:bg-espresso/90 transition">
+            Print
+          </button>
+          <button type="button" onclick="closeInvoiceModal()" class="p-1 text-warmMuted hover:text-espresso">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div id="invoicePrintArea" class="p-6 space-y-5 text-sm"></div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT APPLICATION LOGIC (CLEAN, UNBROKEN, SELF-CONTAINED)        -->
+  <!-- ===================================================================== -->
+  <script>
+    window.onerror = function (message, source, lineno) {
+      var banner = document.getElementById('globalErrorBanner');
+      var text = document.getElementById('globalErrorText');
+      if (banner && text) {
+        text.textContent = 'App Error (Line ' + lineno + '): ' + message;
+        banner.classList.remove('hidden');
+      }
+      return false;
+    };
+
+    // -----------------------------------------------------------------------
+    // 1. UNIT CONVERSION & BAKING DENSITY ENGINE
+    // -----------------------------------------------------------------------
+    var UNIT_META = {
+      g:       { family: 'weight', toBase: 1, label: 'g' },
+      kg:      { family: 'weight', toBase: 1000, label: 'kg' },
+      oz:      { family: 'weight', toBase: 28.3495, label: 'oz' },
+      lb:      { family: 'weight', toBase: 453.592, label: 'lb' },
+      ml:      { family: 'volume', toBase: 1, label: 'ml' },
+      L:       { family: 'volume', toBase: 1000, label: 'L' },
+      tsp:     { family: 'volume', toBase: 4.92892, label: 'tsp' },
+      tbsp:    { family: 'volume', toBase: 14.7868, label: 'tbsp' },
+      'fl oz': { family: 'volume', toBase: 29.5735, label: 'fl oz' },
+      cup:     { family: 'volume', toBase: 236.588, label: 'cup' },
+      pcs:     { family: 'count',  toBase: 1, label: 'pcs' }
+    };
+
+    function inferDensityGPerMl(ingredientName) {
+      var name = (ingredientName || '').toLowerCase();
+      if (name.indexOf('cocoa') !== -1) return 0.52;
+      if (name.indexOf('flour') !== -1) return 0.53;
+      if (name.indexOf('powdered sugar') !== -1 || name.indexOf('icing sugar') !== -1) return 0.56;
+      if (name.indexOf('brown sugar') !== -1) return 0.85;
+      if (name.indexOf('sugar') !== -1) return 0.85;
+      if (name.indexOf('butter') !== -1) return 0.96;
+      if (name.indexOf('honey') !== -1 || name.indexOf('syrup') !== -1) return 1.42;
+      if (name.indexOf('oil') !== -1) return 0.92;
+      if (name.indexOf('milk') !== -1 || name.indexOf('cream') !== -1 || name.indexOf('water') !== -1) return 1.03;
+      return 1.0;
+    }
+
+    function calculateIngredientLineCost(ingredient, usedQty, usedUnit) {
+      if (!ingredient || !usedQty || usedQty <= 0) {
+        return { cost: 0, note: '', isCrossUnit: false };
+      }
+
+      var buyMeta = UNIT_META[ingredient.packUnit] || UNIT_META.g;
+      var useMeta = UNIT_META[usedUnit] || UNIT_META.g;
+      var pricePerPackBase = ingredient.packPrice / (ingredient.packQty * buyMeta.toBase);
+
+      if (buyMeta.family === useMeta.family) {
+        var usedInBase = usedQty * useMeta.toBase;
+        return {
+          cost: usedInBase * pricePerPackBase,
+          note: '',
+          isCrossUnit: false
+        };
+      }
+
+      var density = ingredient.density || inferDensityGPerMl(ingredient.name);
+      if (buyMeta.family === 'weight' && useMeta.family === 'volume') {
+        var usedMl = usedQty * useMeta.toBase;
+        var equivalentGrams = usedMl * density;
+        return {
+          cost: equivalentGrams * pricePerPackBase,
+          note: '≈ ' + equivalentGrams.toFixed(0) + 'g',
+          isCrossUnit: true
+        };
+      }
+
+      if (buyMeta.family === 'volume' && useMeta.family === 'weight') {
+        var usedGrams = usedQty * useMeta.toBase;
+        var equivalentMl = usedGrams / density;
+        return {
+          cost: equivalentMl * pricePerPackBase,
+          note: '≈ ' + equivalentMl.toFixed(0) + 'ml',
+          isCrossUnit: true
+        };
+      }
+
+      return { cost: 0, note: 'Unit mismatch', isCrossUnit: true };
+    }
+
+    function getNormalizedUnitDisplay(ingredient, symbol) {
+      var meta = UNIT_META[ingredient.packUnit];
+      if (!meta || ingredient.packQty <= 0) return symbol + '0.00';
+      var baseUnits = ingredient.packQty * meta.toBase;
+      var costPerBase = ingredient.packPrice / baseUnits;
+
+      if (meta.family === 'weight') {
+        return symbol + (costPerBase * 100).toFixed(2) + ' / 100g';
+      }
+      if (meta.family === 'volume') {
+        return symbol + (costPerBase * 100).toFixed(2) + ' / 100ml';
+      }
+      return symbol + costPerBase.toFixed(2) + ' / pc';
+    }
+
+    // -----------------------------------------------------------------------
+    // 2. CURRENCY FORMATTING
+    // -----------------------------------------------------------------------
+    var CURRENCIES = {
+      USD: { symbol: '$', code: 'USD' },
+      GMD: { symbol: 'D', code: 'GMD' },
+      GBP: { symbol: '£', code: 'GBP' },
+      EUR: { symbol: '€', code: 'EUR' }
+    };
+
+    function formatMoney(amount) {
+      var sym = (CURRENCIES[state.currency] && CURRENCIES[state.currency].symbol) || '$';
+      var val = isFinite(amount) ? Number(amount) : 0;
+      return sym + val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    // -----------------------------------------------------------------------
+    // 3. DEFAULT DEMO DATA & STATE MANAGEMENT
+    // -----------------------------------------------------------------------
+    var STORAGE_KEY = 'mise_and_margin_state_v3';
+
+    var DEFAULT_PANTRY = [
+      { id: 'ing-cocoa', name: 'Cocoa Powder (Dutch-Process)', packQty: 1, packUnit: 'kg', packPrice: 18.00 },
+      { id: 'ing-flour', name: 'All-Purpose Flour', packQty: 5, packUnit: 'kg', packPrice: 8.50 },
+      { id: 'ing-sugar', name: 'Granulated White Sugar', packQty: 2, packUnit: 'kg', packPrice: 4.20 },
+      { id: 'ing-butter', name: 'Unsalted Butter', packQty: 1, packUnit: 'lb', packPrice: 5.50 },
+      { id: 'ing-milk', name: 'Whole Milk', packQty: 1, packUnit: 'L', packPrice: 2.10 },
+      { id: 'ing-eggs', name: 'Large Eggs', packQty: 30, packUnit: 'pcs', packPrice: 7.50 },
+      { id: 'ing-vanilla', name: 'Pure Vanilla Extract', packQty: 250, packUnit: 'ml', packPrice: 16.00 },
+      { id: 'ing-choc', name: 'Dark Couverture Chocolate (70%)', packQty: 2.5, packUnit: 'kg', packPrice: 34.00 },
+      { id: 'ing-cream', name: 'Heavy Whipping Cream', packQty: 1, packUnit: 'L', packPrice: 6.20 },
+      { id: 'ing-bp', name: 'Baking Powder', packQty: 500, packUnit: 'g', packPrice: 4.80 }
+    ];
+
+    var SAMPLE_RECIPES = [
+      {
+        id: 'rec-fudge-cake',
+        name: 'Signature Dark Chocolate Fudge Cake',
+        category: 'Cakes & Tortes',
+        servings: 12,
+        items: [
+          { id: 'row-1', ingredientId: 'ing-cocoa', qty: 85, unit: 'g' },
+          { id: 'row-2', ingredientId: 'ing-flour', qty: 240, unit: 'g' },
+          { id: 'row-3', ingredientId: 'ing-sugar', qty: 300, unit: 'g' },
+          { id: 'row-4', ingredientId: 'ing-butter', qty: 180, unit: 'g' },
+          { id: 'row-5', ingredientId: 'ing-milk', qty: 240, unit: 'ml' },
+          { id: 'row-6', ingredientId: 'ing-eggs', qty: 3, unit: 'pcs' },
+          { id: 'row-7', ingredientId: 'ing-choc', qty: 200, unit: 'g' },
+          { id: 'row-8', ingredientId: 'ing-cream', qty: 200, unit: 'ml' },
+          { id: 'row-9', ingredientId: 'ing-vanilla', qty: 2, unit: 'tsp' },
+          { id: 'row-10', ingredientId: 'ing-bp', qty: 10, unit: 'g' }
+        ],
+        includeExtras: true,
+        extras: { packaging: 2.50, labor: 10.00, overheadPct: 5 },
+        pricingMode: 'multiplier',
+        multiplier: 2.8,
+        marginPct: 64
+      },
+      {
+        id: 'rec-vanilla-cupcakes',
+        name: 'Madagascar Vanilla Bean Cupcakes (Box of 24)',
+        category: 'Cupcakes & Cookies',
+        servings: 24,
+        items: [
+          { id: 'v-1', ingredientId: 'ing-flour', qty: 360, unit: 'g' },
+          { id: 'v-2', ingredientId: 'ing-sugar', qty: 320, unit: 'g' },
+          { id: 'v-3', ingredientId: 'ing-butter', qty: 250, unit: 'g' },
+          { id: 'v-4', ingredientId: 'ing-eggs', qty: 4, unit: 'pcs' },
+          { id: 'v-5', ingredientId: 'ing-milk', qty: 250, unit: 'ml' },
+          { id: 'v-6', ingredientId: 'ing-vanilla', qty: 1, unit: 'tbsp' },
+          { id: 'v-7', ingredientId: 'ing-bp', qty: 12, unit: 'g' }
+        ],
+        includeExtras: true,
+        extras: { packaging: 3.20, labor: 8.00, overheadPct: 5 },
+        pricingMode: 'multiplier',
+        multiplier: 3.0,
+        marginPct: 67
+      }
+    ];
+
+    function getRelativeDateStr(offsetDays) {
+      var d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      return d.toISOString().split('T')[0];
+    }
+
+    var SAMPLE_CAKE_SVG_1 = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240" viewBox="0 0 320 240">' +
+      '<rect width="320" height="240" fill="#FDF2F0"/>' +
+      '<rect x="85" y="130" width="150" height="65" rx="10" fill="#FFFDFB" stroke="#E2D5CC" stroke-width="2"/>' +
+      '<rect x="110" y="78" width="100" height="52" rx="8" fill="#FFFDFB" stroke="#E2D5CC" stroke-width="2"/>' +
+      '<circle cx="135" cy="74" r="9" fill="#C85A32"/><circle cx="155" cy="70" r="10" fill="#9E2A2B"/><circle cx="176" cy="74" r="9" fill="#3D6B52"/>' +
+      '<text x="160" y="218" font-family="sans-serif" font-size="12" font-weight="bold" fill="#6E645B" text-anchor="middle">2-Tier Berry Buttercream Ref</text>' +
+      '</svg>'
+    );
+
+    var SAMPLE_ORDERS = [
+      {
+        id: 'ord-sample-1',
+        type: 'cake',
+        clientName: 'Fatou & Lamin Touray',
+        clientPhone: '+220 784 2210',
+        eventDate: getRelativeDateStr(3),
+        eventTime: '15:00',
+        status: 'Confirmed',
+        title: '2-Tier Vanilla Berry Celebration Cake',
+        cakeSpecs: {
+          size: '2-Tier (8-inch + 6-inch), serves 35',
+          flavor: 'Madagascar Vanilla Bean & Lemon Zest',
+          filling: 'Fresh Strawberry Compote + Swiss Meringue Buttercream',
+          inscription: '"Happy Anniversary Fatou & Lamin"',
+          dietary: ['Halal', 'Nut-Free']
+        },
+        cateringSpecs: { guests: 35, style: 'Buffet / Chafing Dishes', menuNotes: '' },
+        customDetails: '',
+        photos: [SAMPLE_CAKE_SVG_1],
+        fulfillment: 'Delivery',
+        mapsLocation: '13.4385, -16.7192',
+        address: 'Kerr Serign, off Bertil Harding Highway, blue gate after pharmacy',
+        totalPrice: 165.00,
+        depositPaid: 100.00,
+        notes: 'Deliver 1 hour before reception; gold acrylic topper provided by client.'
+      },
+      {
+        id: 'ord-sample-2',
+        type: 'catering',
+        clientName: 'Atlantic Tech Hub Lunch',
+        clientPhone: '+220 391 8840',
+        eventDate: getRelativeDateStr(6),
+        eventTime: '12:30',
+        status: 'In Prep',
+        title: 'Executive Team Lunch — 45 Guests',
+        cakeSpecs: { size: '', flavor: '', filling: '', inscription: '', dietary: [] },
+        cateringSpecs: {
+          guests: 45,
+          style: 'Buffet / Chafing Dishes',
+          menuNotes: 'Chicken & Vermicelli with caramelized onions on the side, roasted plantains, fresh garden salad, and 24 Vanilla Bean Cupcakes.'
+        },
+        customDetails: '',
+        photos: [],
+        fulfillment: 'Delivery',
+        mapsLocation: '13.4452, -16.7248',
+        address: 'Senegambia Strip, Kololi — 2nd floor conference suite',
+        totalPrice: 420.00,
+        depositPaid: 420.00,
+        notes: 'Include 2 chafing dishes, sterno fuel, serving spoons, and biodegradable plates.'
+      }
+    ];
+
+    var SAMPLE_SCALE_LOGS = [
+      {
+        id: 'scale-sample-1',
+        title: 'Chicken & Vermicelli with Caramelized Onions',
+        originalPortions: 200,
+        eventDate: getRelativeDateStr(-14),
+        notes: 'First large wedding reception batch! Overall portions were spot-on with ~5 trays left over. Caramelized onions cooked down more than expected, so +10% onions is ideal next time.',
+        items: [
+          { id: 'sc-1', name: 'Chicken Pieces (Thighs & Drumsticks)', qty: 45, unit: 'kg', totalCost: 180.00, feedback: 'Just right (~5 portions left)', adjustPct: 0 },
+          { id: 'sc-2', name: 'Vermicelli Noodles', qty: 20, unit: 'kg', totalCost: 48.00, feedback: 'Perfect yield', adjustPct: 0 },
+          { id: 'sc-3', name: 'Red & Yellow Onions (for onion sauce)', qty: 25, unit: 'kg', totalCost: 30.00, feedback: 'Slightly low — add +10% next time', adjustPct: 10 },
+          { id: 'sc-4', name: 'Vegetable Cooking Oil', qty: 10, unit: 'L', totalCost: 22.00, feedback: '1.5L remained — can trim -10%', adjustPct: -10 },
+          { id: 'sc-5', name: 'All-Purpose Seasoning, Stock & Spices', qty: 3, unit: 'kg', totalCost: 18.00, feedback: 'Spot on', adjustPct: 0 },
+          { id: 'sc-6', name: 'Foil Takeaway Trays & Lids', qty: 200, unit: 'pcs', totalCost: 36.00, feedback: 'Buy +5% buffer for damaged lids', adjustPct: 5 }
+        ]
+      }
+    ];
+
+    var state = {
+      currency: 'USD',
+      activeTab: 'calculator',
+      pantry: JSON.parse(JSON.stringify(DEFAULT_PANTRY)),
+      savedRecipes: JSON.parse(JSON.stringify(SAMPLE_RECIPES)),
+      currentRecipe: JSON.parse(JSON.stringify(SAMPLE_RECIPES[0])),
+      orders: JSON.parse(JSON.stringify(SAMPLE_ORDERS)),
+      scaleLogs: JSON.parse(JSON.stringify(SAMPLE_SCALE_LOGS))
+    };
+
+    var ordersViewMode = 'board';
+    var orderStatusFilter = 'upcoming';
+    var calendarCursorDate = new Date();
+    var selectedCalendarDateStr = getRelativeDateStr(3);
+    var modalDraftPhotos = [];
+    var currentInvoiceOrder = null;
+    var scaleTargetsByLogId = {};
+    var draftScaleLogRows = [];
+
+    function loadState() {
+      try {
+        var raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.pantry) && parsed.currentRecipe) {
+            state.currency = parsed.currency || 'USD';
+            state.activeTab = parsed.activeTab || 'calculator';
+            state.pantry = parsed.pantry;
+            state.savedRecipes = Array.isArray(parsed.savedRecipes) ? parsed.savedRecipes : JSON.parse(JSON.stringify(SAMPLE_RECIPES));
+            state.currentRecipe = parsed.currentRecipe;
+            state.orders = Array.isArray(parsed.orders) ? parsed.orders : JSON.parse(JSON.stringify(SAMPLE_ORDERS));
+            state.scaleLogs = Array.isArray(parsed.scaleLogs) ? parsed.scaleLogs : JSON.parse(JSON.stringify(SAMPLE_SCALE_LOGS));
+          }
+        }
+      } catch (e) {
+        console.warn('Could not load saved state:', e);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('Could not persist state:', e);
+      }
+    }
+
+    function resetDemoData() {
+      try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+      state = {
+        currency: 'USD',
+        activeTab: 'calculator',
+        pantry: JSON.parse(JSON.stringify(DEFAULT_PANTRY)),
+        savedRecipes: JSON.parse(JSON.stringify(SAMPLE_RECIPES)),
+        currentRecipe: JSON.parse(JSON.stringify(SAMPLE_RECIPES[0])),
+        orders: JSON.parse(JSON.stringify(SAMPLE_ORDERS)),
+        scaleLogs: JSON.parse(JSON.stringify(SAMPLE_SCALE_LOGS))
+      };
+      scaleTargetsByLogId = {};
+      var errBanner = document.getElementById('globalErrorBanner');
+      if (errBanner) errBanner.classList.add('hidden');
+      renderAll();
+      switchTab('calculator');
+      showToast('Restored default pantry, orders & event logs');
+    }
+
+    function showToast(msg) {
+      var toast = document.getElementById('toast');
+      var toastMessage = document.getElementById('toastMessage');
+      if (!toast || !toastMessage) return;
+      toastMessage.textContent = msg;
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(function () {
+        toast.classList.add('translate-y-20', 'opacity-0');
+      }, 2600);
+    }
+
+    // -----------------------------------------------------------------------
+    // 4. NAVIGATION & CURRENCY SYNC
+    // -----------------------------------------------------------------------
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      var allTabs = ['calculator', 'pantry', 'menu', 'orders', 'scaleLog'];
+      for (var i = 0; i < allTabs.length; i++) {
+        var t = allTabs[i];
+        var view = document.getElementById('view-' + t);
+        var btn = document.getElementById('tab-' + t);
+        var dockBtn = document.getElementById('dock-' + t);
+
+        if (t === tabName) {
+          if (view) view.classList.remove('hidden');
+          if (btn) {
+            btn.classList.add('bg-white', 'text-espresso', 'shadow-sm', 'border', 'border-warmBorder/80', 'font-semibold');
+            btn.classList.remove('text-warmMuted', 'font-medium');
+          }
+          if (dockBtn) {
+            dockBtn.classList.add('text-sage', 'bg-sageLight/70', 'font-semibold');
+            dockBtn.classList.remove('text-warmMuted');
+          }
+        } else {
+          if (view) view.classList.add('hidden');
+          if (btn) {
+            btn.classList.remove('bg-white', 'text-espresso', 'shadow-sm', 'border', 'border-warmBorder/80', 'font-semibold');
+            btn.classList.add('text-warmMuted', 'font-medium');
+          }
+          if (dockBtn) {
+            dockBtn.classList.remove('text-sage', 'bg-sageLight/70', 'font-semibold');
+            dockBtn.classList.add('text-warmMuted');
+          }
+        }
+      }
+
+      if (tabName === 'pantry') renderPantryTable();
+      if (tabName === 'menu') renderSavedMenu();
+      if (tabName === 'calculator') renderCalculator();
+      if (tabName === 'orders') renderOrdersSection();
+      if (tabName === 'scaleLog') renderScaleLogs();
+      saveState();
+    }
+
+    function setupCurrencySelectors() {
+      var mobileSel = document.getElementById('currencySelectMobile');
+      var desktopSel = document.getElementById('currencySelectDesktop');
+      if (mobileSel) mobileSel.value = state.currency;
+      if (desktopSel) desktopSel.value = state.currency;
+
+      var onChange = function (e) {
+        state.currency = e.target.value;
+        if (mobileSel) mobileSel.value = state.currency;
+        if (desktopSel) desktopSel.value = state.currency;
+        saveState();
+        renderAll();
+      };
+
+      if (mobileSel) mobileSel.addEventListener('change', onChange);
+      if (desktopSel) desktopSel.addEventListener('change', onChange);
+    }
+
+    function updateCurrencyPrefixes() {
+      var sym = (CURRENCIES[state.currency] && CURRENCIES[state.currency].symbol) || '$';
+      var els = document.querySelectorAll('.currency-symbol-prefix');
+      for (var i = 0; i < els.length; i++) {
+        els[i].textContent = sym;
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 5. RECIPE COSTING CALCULATOR LOGIC & RENDERING
+    // -----------------------------------------------------------------------
+    function computeRecipeFinancials(recipe) {
+      var ingredientsTotal = 0;
+      var lineDetails = (recipe.items || []).map(function (row) {
+        var ing = state.pantry.find(function (p) { return p.id === row.ingredientId; });
+        var calc = calculateIngredientLineCost(ing, row.qty, row.unit);
+        ingredientsTotal += calc.cost;
+        return {
+          id: row.id,
+          ingredientId: row.ingredientId,
+          qty: row.qty,
+          unit: row.unit,
+          ingredient: ing,
+          lineCost: calc.cost,
+          note: calc.note,
+          isCrossUnit: calc.isCrossUnit
+        };
+      });
+
+      var extrasTotal = 0;
+      if (recipe.includeExtras) {
+        var pkg = parseFloat(recipe.extras && recipe.extras.packaging) || 0;
+        var labor = parseFloat(recipe.extras && recipe.extras.labor) || 0;
+        var overheadPct = parseFloat(recipe.extras && recipe.extras.overheadPct) || 0;
+        var overheadAmount = ingredientsTotal * (overheadPct / 100);
+        extrasTotal = pkg + labor + overheadAmount;
+      }
+
+      var totalBaseCost = ingredientsTotal + extrasTotal;
+
+      var sellingPrice = 0;
+      if (recipe.pricingMode === 'margin') {
+        var clampedMargin = Math.min(95, Math.max(0, parseFloat(recipe.marginPct) || 0));
+        sellingPrice = clampedMargin >= 100 ? totalBaseCost : totalBaseCost / (1 - clampedMargin / 100);
+      } else {
+        var mult = Math.max(1, parseFloat(recipe.multiplier) || 1);
+        sellingPrice = totalBaseCost * mult;
+      }
+
+      var netProfit = sellingPrice - totalBaseCost;
+      var actualMarginPct = sellingPrice > 0 ? (netProfit / sellingPrice) * 100 : 0;
+      var servings = Math.max(1, parseInt(recipe.servings, 10) || 1);
+
+      return {
+        lineDetails: lineDetails,
+        ingredientsTotal: ingredientsTotal,
+        extrasTotal: extrasTotal,
+        totalBaseCost: totalBaseCost,
+        sellingPrice: sellingPrice,
+        netProfit: netProfit,
+        actualMarginPct: actualMarginPct,
+        costPerServing: totalBaseCost / servings,
+        pricePerServing: sellingPrice / servings
+      };
+    }
+
+    function renderCalculator() {
+      var rec = state.currentRecipe;
+      document.getElementById('recipeNameInput').value = rec.name;
+      document.getElementById('recipeCategoryInput').value = rec.category || 'Cakes & Tortes';
+      document.getElementById('recipeServingsInput').value = rec.servings;
+
+      document.getElementById('includeExtrasToggle').checked = !!rec.includeExtras;
+      var extrasFields = document.getElementById('extrasFieldsContainer');
+      if (rec.includeExtras) {
+        extrasFields.classList.remove('opacity-45', 'pointer-events-none');
+      } else {
+        extrasFields.classList.add('opacity-45', 'pointer-events-none');
+      }
+      document.getElementById('packagingCostInput').value = rec.extras.packaging;
+      document.getElementById('laborCostInput').value = rec.extras.labor;
+      document.getElementById('overheadPctInput').value = rec.extras.overheadPct;
+
+      var multBtn = document.getElementById('modeMultiplierBtn');
+      var margBtn = document.getElementById('modeMarginBtn');
+      var multGroup = document.getElementById('multiplierControlGroup');
+      var margGroup = document.getElementById('marginControlGroup');
+
+      if (rec.pricingMode === 'margin') {
+        margBtn.className = 'px-2.5 py-1 rounded-md text-xs font-semibold bg-white text-espresso shadow-sm transition';
+        multBtn.className = 'px-2.5 py-1 rounded-md text-xs font-semibold text-warmMuted hover:text-espresso transition';
+        margGroup.classList.remove('hidden');
+        multGroup.classList.add('hidden');
+        document.getElementById('marginNumberInput').value = rec.marginPct;
+        document.getElementById('marginRangeInput').value = rec.marginPct;
+      } else {
+        multBtn.className = 'px-2.5 py-1 rounded-md text-xs font-semibold bg-white text-espresso shadow-sm transition';
+        margBtn.className = 'px-2.5 py-1 rounded-md text-xs font-semibold text-warmMuted hover:text-espresso transition';
+        multGroup.classList.remove('hidden');
+        margGroup.classList.add('hidden');
+        document.getElementById('multiplierNumberInput').value = rec.multiplier;
+        document.getElementById('multiplierRangeInput').value = Math.min(8, rec.multiplier);
+      }
+
+      renderRecipeRows();
+      updateSummaryPanelOnly();
+    }
+
+    function renderRecipeRows() {
+      var container = document.getElementById('recipeRowsContainer');
+      var rec = state.currentRecipe;
+      var financials = computeRecipeFinancials(rec);
+
+      if (rec.items.length === 0) {
+        container.innerHTML =
+          '<div class="text-center py-8 px-4 rounded-2xl border border-dashed border-warmBorder bg-alabaster/60">' +
+            '<p class="text-sm font-medium text-warmMuted">No ingredients added to this recipe yet.</p>' +
+            '<button type="button" onclick="addRecipeRow()" class="mt-2 text-xs font-semibold text-terracotta hover:underline">+ Add your first ingredient</button>' +
+          '</div>';
+        return;
+      }
+
+      var unitsList = ['g', 'kg', 'oz', 'lb', 'ml', 'L', 'cup', 'tbsp', 'tsp', 'fl oz', 'pcs'];
+
+      container.innerHTML = financials.lineDetails.map(function (row) {
+        var sharePct = financials.ingredientsTotal > 0
+          ? Math.round((row.lineCost / financials.ingredientsTotal) * 100)
+          : 0;
+
+        var optionsHtml = state.pantry.map(function (p) {
+          var selected = p.id === row.ingredientId ? 'selected' : '';
+          return '<option value="' + p.id + '" ' + selected + '>' + escapeHtml(p.name) + ' (' + p.packQty + p.packUnit + ' @ ' + formatMoney(p.packPrice) + ')</option>';
+        }).join('');
+
+        var unitOptions = unitsList.map(function (u) {
+          return '<option value="' + u + '" ' + (u === row.unit ? 'selected' : '') + '>' + u + '</option>';
+        }).join('');
+
+        var noteText = (row.note ? row.note + ' · ' : '') + sharePct + '%';
+
+        return (
+          '<div class="group bg-alabaster/70 hover:bg-alabaster border border-warmBorder rounded-xl p-3 transition">' +
+            '<div class="grid grid-cols-12 gap-2.5 items-center">' +
+              '<div class="col-span-12 sm:col-span-5">' +
+                '<label class="block sm:hidden text-[10px] font-bold uppercase text-warmMuted mb-1">Ingredient</label>' +
+                '<select onchange="updateRecipeRow(\'' + row.id + '\', \'ingredientId\', this.value)" class="w-full px-3 py-2 rounded-lg bg-white border border-warmBorder text-xs sm:text-sm font-medium text-espresso focus:outline-none focus:border-terracotta">' +
+                  optionsHtml +
+                '</select>' +
+              '</div>' +
+              '<div class="col-span-5 sm:col-span-2">' +
+                '<label class="block sm:hidden text-[10px] font-bold uppercase text-warmMuted mb-1">Quantity</label>' +
+                '<input type="number" min="0" step="any" value="' + row.qty + '" oninput="updateRecipeRow(\'' + row.id + '\', \'qty\', this.value)" class="w-full px-2.5 py-2 rounded-lg bg-white border border-warmBorder text-xs sm:text-sm font-mono font-semibold text-espresso focus:outline-none focus:border-terracotta" />' +
+              '</div>' +
+              '<div class="col-span-4 sm:col-span-2">' +
+                '<label class="block sm:hidden text-[10px] font-bold uppercase text-warmMuted mb-1">Unit</label>' +
+                '<select onchange="updateRecipeRow(\'' + row.id + '\', \'unit\', this.value)" class="w-full px-2 py-2 rounded-lg bg-white border border-warmBorder text-xs sm:text-sm font-mono font-medium text-espresso focus:outline-none focus:border-terracotta">' +
+                  unitOptions +
+                '</select>' +
+              '</div>' +
+              '<div class="col-span-2 sm:col-span-2 text-right">' +
+                '<div id="line-cost-' + row.id + '" class="font-mono text-sm font-bold text-espresso">' + formatMoney(row.lineCost) + '</div>' +
+                '<div id="line-note-' + row.id + '" class="text-[10px] font-mono text-warmMuted">' + noteText + '</div>' +
+              '</div>' +
+              '<div class="col-span-1 text-right">' +
+                '<button type="button" onclick="removeRecipeRow(\'' + row.id + '\')" title="Remove ingredient" class="p-1.5 rounded-lg text-warmMuted hover:text-red-600 hover:bg-red-50 transition">' +
+                  '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>' +
+                '</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="mt-2 h-1 w-full bg-warmBorder/60 rounded-full overflow-hidden">' +
+              '<div id="line-bar-' + row.id + '" class="h-full bg-terracotta/70 rounded-full transition-all duration-200" style="width: ' + Math.min(100, sharePct) + '%"></div>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
+    }
+
+    function updateSummaryPanelOnly() {
+      var rec = state.currentRecipe;
+      var fin = computeRecipeFinancials(rec);
+
+      fin.lineDetails.forEach(function (row) {
+        var costEl = document.getElementById('line-cost-' + row.id);
+        var noteEl = document.getElementById('line-note-' + row.id);
+        var barEl = document.getElementById('line-bar-' + row.id);
+        var sharePct = fin.ingredientsTotal > 0
+          ? Math.round((row.lineCost / fin.ingredientsTotal) * 100)
+          : 0;
+        if (costEl) costEl.textContent = formatMoney(row.lineCost);
+        if (noteEl) noteEl.textContent = (row.note ? row.note + ' · ' : '') + sharePct + '%';
+        if (barEl) barEl.style.width = Math.min(100, sharePct) + '%';
+      });
+
+      var servings = Math.max(1, parseInt(rec.servings, 10) || 1);
+      document.getElementById('servingBadge').textContent = servings + (servings === 1 ? ' serving' : ' servings');
+      document.getElementById('summaryIngredientsCost').textContent = formatMoney(fin.ingredientsTotal);
+
+      var extrasRow = document.getElementById('summaryExtrasRow');
+      if (rec.includeExtras) {
+        extrasRow.classList.remove('hidden');
+        document.getElementById('summaryExtrasCost').textContent = formatMoney(fin.extrasTotal);
+      } else {
+        extrasRow.classList.add('hidden');
+      }
+
+      document.getElementById('summaryTotalBaseCost').textContent = formatMoney(fin.totalBaseCost);
+      document.getElementById('summarySellingPrice').textContent = formatMoney(fin.sellingPrice);
+      document.getElementById('summaryPricePerServing').textContent = formatMoney(fin.pricePerServing);
+      document.getElementById('summaryCostPerServing').textContent = 'Cost: ' + formatMoney(fin.costPerServing);
+      document.getElementById('summaryNetProfit').textContent = '+' + formatMoney(fin.netProfit);
+      document.getElementById('summaryMarginBadge').textContent = fin.actualMarginPct.toFixed(1) + '% margin';
+    }
+
+    function updateRecipeMeta(field, value) {
+      if (field === 'servings') {
+        state.currentRecipe.servings = Math.max(1, parseInt(value, 10) || 1);
+      } else {
+        state.currentRecipe[field] = value;
+      }
+      saveState();
+      updateSummaryPanelOnly();
+    }
+
+    function updateRecipeRow(rowId, field, value) {
+      var row = state.currentRecipe.items.find(function (r) { return r.id === rowId; });
+      if (!row) return;
+      if (field === 'qty') {
+        row.qty = parseFloat(value) || 0;
+      } else if (field === 'ingredientId') {
+        row.ingredientId = value;
+        var ing = state.pantry.find(function (p) { return p.id === value; });
+        if (ing && UNIT_META[ing.packUnit] && UNIT_META[ing.packUnit].family === 'count') {
+          row.unit = 'pcs';
+        }
+        renderRecipeRows();
+      } else {
+        row[field] = value;
+      }
+      saveState();
+      updateSummaryPanelOnly();
+    }
+
+    function addRecipeRow(specificIngredientId) {
+      var defaultIng = specificIngredientId
+        ? state.pantry.find(function (p) { return p.id === specificIngredientId; })
+        : state.pantry[0];
+      if (!defaultIng) return;
+
+      var fam = UNIT_META[defaultIng.packUnit] ? UNIT_META[defaultIng.packUnit].family : 'weight';
+      var defaultUnit = fam === 'volume' ? 'ml' : (fam === 'count' ? 'pcs' : 'g');
+
+      state.currentRecipe.items.push({
+        id: 'row-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        ingredientId: defaultIng.id,
+        qty: defaultUnit === 'pcs' ? 1 : 50,
+        unit: defaultUnit
+      });
+      saveState();
+      renderRecipeRows();
+      updateSummaryPanelOnly();
+    }
+
+    function removeRecipeRow(rowId) {
+      state.currentRecipe.items = state.currentRecipe.items.filter(function (r) { return r.id !== rowId; });
+      saveState();
+      renderRecipeRows();
+      updateSummaryPanelOnly();
+    }
+
+    function toggleExtras(checked) {
+      state.currentRecipe.includeExtras = checked;
+      saveState();
+      renderCalculator();
+    }
+
+    function updateExtraCost(field, value) {
+      state.currentRecipe.extras[field] = parseFloat(value) || 0;
+      saveState();
+      updateSummaryPanelOnly();
+    }
+
+    function setPricingMode(mode) {
+      state.currentRecipe.pricingMode = mode;
+      saveState();
+      renderCalculator();
+    }
+
+    function updatePricingValue(val) {
+      var num = parseFloat(val) || 0;
+      if (state.currentRecipe.pricingMode === 'margin') {
+        state.currentRecipe.marginPct = Math.min(90, Math.max(0, num));
+        document.getElementById('marginNumberInput').value = state.currentRecipe.marginPct;
+        document.getElementById('marginRangeInput').value = state.currentRecipe.marginPct;
+      } else {
+        state.currentRecipe.multiplier = Math.max(1, num);
+        document.getElementById('multiplierNumberInput').value = state.currentRecipe.multiplier;
+        document.getElementById('multiplierRangeInput').value = Math.min(8, state.currentRecipe.multiplier);
+      }
+      saveState();
+      updateSummaryPanelOnly();
+    }
+
+    function createNewBlankRecipe() {
+      state.currentRecipe = {
+        id: 'rec-' + Date.now(),
+        name: 'Untitled Catering Item',
+        category: 'Cakes & Tortes',
+        servings: 10,
+        items: state.pantry.length > 0 ? [
+          { id: 'row-' + Date.now(), ingredientId: state.pantry[0].id, qty: 100, unit: 'g' }
+        ] : [],
+        includeExtras: false,
+        extras: { packaging: 2.00, labor: 5.00, overheadPct: 5 },
+        pricingMode: 'multiplier',
+        multiplier: 2.5,
+        marginPct: 60
+      };
+      saveState();
+      renderCalculator();
+      showToast('Started a fresh recipe cost sheet');
+    }
+
+    function saveCurrentRecipeToMenu() {
+      var recCopy = JSON.parse(JSON.stringify(state.currentRecipe));
+      if (!recCopy.name.trim()) recCopy.name = 'Unnamed Menu Item';
+      var existingIdx = state.savedRecipes.findIndex(function (r) { return r.id === recCopy.id; });
+      if (existingIdx >= 0) {
+        state.savedRecipes[existingIdx] = recCopy;
+      } else {
+        state.savedRecipes.unshift(recCopy);
+      }
+      saveState();
+      updateBadges();
+      showToast('Saved "' + recCopy.name + '" to Menu');
+    }
+
+    // -----------------------------------------------------------------------
+    // 6. INGREDIENT PANTRY DATABASE LOGIC & RENDERING
+    // -----------------------------------------------------------------------
+    function renderPantryTable() {
+      var tbody = document.getElementById('pantryTableBody');
+      var query = (document.getElementById('pantrySearchInput').value || '').toLowerCase().trim();
+      var sym = (CURRENCIES[state.currency] && CURRENCIES[state.currency].symbol) || '$';
+
+      var filtered = state.pantry.filter(function (item) {
+        return item.name.toLowerCase().indexOf(query) !== -1 || item.packUnit.toLowerCase().indexOf(query) !== -1;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="py-10 text-center text-warmMuted text-sm">No matching ingredients found in your pantry.</td></tr>';
+        return;
+      }
+
+      var packUnits = ['g', 'kg', 'oz', 'lb', 'ml', 'L', 'cup', 'fl oz', 'pcs'];
+
+      tbody.innerHTML = filtered.map(function (item) {
+        var unitOptions = packUnits.map(function (u) {
+          return '<option value="' + u + '" ' + (u === item.packUnit ? 'selected' : '') + '>' + u + '</option>';
+        }).join('');
+
+        return (
+          '<tr class="hover:bg-alabaster/70 transition">' +
+            '<td class="py-3 px-4 sm:px-6 font-semibold text-espresso">' +
+              '<input type="text" value="' + escapeHtml(item.name) + '" onchange="updatePantryItem(\'' + item.id + '\', \'name\', this.value)" class="w-full bg-transparent border-b border-transparent hover:border-warmBorder focus:border-terracotta focus:outline-none py-0.5 font-semibold text-espresso" />' +
+            '</td>' +
+            '<td class="py-3 px-3">' +
+              '<input type="number" min="0.001" step="any" value="' + item.packQty + '" oninput="updatePantryItem(\'' + item.id + '\', \'packQty\', this.value)" class="w-20 px-2.5 py-1.5 rounded-lg bg-alabaster border border-warmBorder font-mono font-semibold text-espresso focus:bg-white focus:outline-none focus:border-terracotta" />' +
+            '</td>' +
+            '<td class="py-3 px-3">' +
+              '<select onchange="updatePantryItem(\'' + item.id + '\', \'packUnit\', this.value)" class="px-2.5 py-1.5 rounded-lg bg-alabaster border border-warmBorder font-mono font-medium text-espresso focus:bg-white focus:outline-none focus:border-terracotta">' +
+                unitOptions +
+              '</select>' +
+            '</td>' +
+            '<td class="py-3 px-3">' +
+              '<div class="relative inline-block">' +
+                '<span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-mono font-bold text-warmMuted">' + sym + '</span>' +
+                '<input type="number" min="0" step="0.01" value="' + item.packPrice + '" oninput="updatePantryItem(\'' + item.id + '\', \'packPrice\', this.value)" class="w-28 pl-6 pr-2.5 py-1.5 rounded-lg bg-alabaster border border-warmBorder font-mono font-semibold text-espresso focus:bg-white focus:outline-none focus:border-terracotta" />' +
+              '</div>' +
+            '</td>' +
+            '<td id="norm-cost-' + item.id + '" class="py-3 px-4 font-mono text-xs text-sage font-semibold">' +
+              getNormalizedUnitDisplay(item, sym) +
+            '</td>' +
+            '<td class="py-3 px-4 text-right">' +
+              '<button type="button" onclick="deletePantryItem(\'' + item.id + '\')" title="Delete ingredient" class="p-1.5 rounded-lg text-warmMuted hover:text-red-600 hover:bg-red-50 transition">' +
+                '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>' +
+              '</button>' +
+            '</td>' +
+          '</tr>'
+        );
+      }).join('');
+    }
+
+    function updatePantryItem(id, field, value) {
+      var item = state.pantry.find(function (p) { return p.id === id; });
+      if (!item) return;
+      if (field === 'packQty') {
+        item.packQty = Math.max(0.0001, parseFloat(value) || 0);
+      } else if (field === 'packPrice') {
+        item.packPrice = Math.max(0, parseFloat(value) || 0);
+      } else {
+        item[field] = value;
+      }
+
+      var sym = (CURRENCIES[state.currency] && CURRENCIES[state.currency].symbol) || '$';
+      var normCell = document.getElementById('norm-cost-' + id);
+      if (normCell) {
+        normCell.textContent = getNormalizedUnitDisplay(item, sym);
+      }
+      saveState();
+    }
+
+    function handleAddPantryItem(e) {
+      e.preventDefault();
+      var name = document.getElementById('newIngName').value.trim();
+      var packQty = parseFloat(document.getElementById('newIngQty').value);
+      var packUnit = document.getElementById('newIngUnit').value;
+      var packPrice = parseFloat(document.getElementById('newIngPrice').value);
+
+      if (!name || !(packQty > 0) || packPrice < 0) return;
+
+      state.pantry.unshift({
+        id: 'ing-' + Date.now(),
+        name: name,
+        packQty: packQty,
+        packUnit: packUnit,
+        packPrice: packPrice
+      });
+
+      document.getElementById('newIngName').value = '';
+      document.getElementById('newIngQty').value = '';
+      document.getElementById('newIngPrice').value = '';
+
+      saveState();
+      updateBadges();
+      renderPantryTable();
+      showToast('Added "' + name + '" to Ingredient Pantry');
+    }
+
+    function deletePantryItem(id) {
+      if (state.pantry.length <= 1) {
+        showToast('Keep at least one ingredient in your pantry');
+        return;
+      }
+      state.pantry = state.pantry.filter(function (p) { return p.id !== id; });
+      saveState();
+      updateBadges();
+      renderPantryTable();
+      showToast('Removed ingredient from pantry');
+    }
+
+    function openQuickAddIngredientModal() {
+      var modal = document.getElementById('quickAddModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.getElementById('modalIngName').focus();
+    }
+
+    function closeQuickAddModal() {
+      var modal = document.getElementById('quickAddModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function handleQuickAddSubmit(e) {
+      e.preventDefault();
+      var name = document.getElementById('modalIngName').value.trim();
+      var packQty = parseFloat(document.getElementById('modalIngQty').value);
+      var packUnit = document.getElementById('modalIngUnit').value;
+      var packPrice = parseFloat(document.getElementById('modalIngPrice').value);
+
+      if (!name || !(packQty > 0)) return;
+
+      var newId = 'ing-' + Date.now();
+      state.pantry.unshift({
+        id: newId,
+        name: name,
+        packQty: packQty,
+        packUnit: packUnit,
+        packPrice: packPrice
+      });
+
+      document.getElementById('modalIngName').value = '';
+      document.getElementById('modalIngPrice').value = '';
+      closeQuickAddModal();
+
+      addRecipeRow(newId);
+      updateBadges();
+      showToast('Added "' + name + '" & inserted into recipe');
+    }
+
+    // -----------------------------------------------------------------------
+    // 7. SAVED MENU CATALOG RENDERING
+    // -----------------------------------------------------------------------
+    function renderSavedMenu() {
+      var grid = document.getElementById('savedMenuGrid');
+      if (state.savedRecipes.length === 0) {
+        grid.innerHTML =
+          '<div class="col-span-full bg-white rounded-2xl border border-warmBorder p-10 text-center">' +
+            '<p class="font-serif text-lg font-bold text-espresso">No saved menu products yet</p>' +
+            '<p class="text-sm text-warmMuted mt-1">Build a recipe in the calculator and click "Save Product to Menu".</p>' +
+          '</div>';
+        return;
+      }
+
+      grid.innerHTML = state.savedRecipes.map(function (rec) {
+        var fin = computeRecipeFinancials(rec);
+        return (
+          '<div class="bg-white rounded-2xl border border-warmBorder p-5 card-shadow flex flex-col justify-between">' +
+            '<div>' +
+              '<div class="flex items-center justify-between gap-2 mb-2">' +
+                '<span class="text-[11px] font-bold uppercase tracking-wider text-terracotta bg-terracotta/10 px-2.5 py-0.5 rounded-full">' +
+                  escapeHtml(rec.category || 'Menu Item') +
+                '</span>' +
+                '<span class="text-xs font-mono text-warmMuted">' + rec.servings + ' servings</span>' +
+              '</div>' +
+              '<h3 class="font-serif text-lg font-bold text-espresso leading-snug">' + escapeHtml(rec.name) + '</h3>' +
+              '<p class="text-xs text-warmMuted mt-1">' + rec.items.length + ' ingredients</p>' +
+              '<div class="mt-4 pt-4 border-t border-warmBorder grid grid-cols-2 gap-3">' +
+                '<div class="bg-alabaster rounded-xl p-2.5">' +
+                  '<div class="text-[11px] text-warmMuted">Base Cost</div>' +
+                  '<div class="font-mono text-sm font-bold text-espresso mt-0.5">' + formatMoney(fin.totalBaseCost) + '</div>' +
+                  '<div class="text-[10px] font-mono text-warmMuted">' + formatMoney(fin.costPerServing) + ' / serving</div>' +
+                '</div>' +
+                '<div class="bg-sageLight rounded-xl p-2.5">' +
+                  '<div class="text-[11px] text-sage font-medium">Menu Price</div>' +
+                  '<div class="font-mono text-sm font-bold text-sage mt-0.5">' + formatMoney(fin.sellingPrice) + '</div>' +
+                  '<div class="text-[10px] font-mono text-sage">' + formatMoney(fin.pricePerServing) + ' / serving</div>' +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="mt-4 pt-3 border-t border-warmBorder flex items-center justify-between gap-2">' +
+              '<div class="text-xs font-mono font-semibold text-sage">' +
+                'Profit: +' + formatMoney(fin.netProfit) + ' (' + fin.actualMarginPct.toFixed(0) + '%)' +
+              '</div>' +
+              '<div class="flex items-center gap-1.5">' +
+                '<button type="button" onclick="loadRecipeIntoCalculator(\'' + rec.id + '\')" class="px-3 py-1.5 rounded-lg bg-espresso text-white text-xs font-semibold hover:bg-espresso/90 transition">' +
+                  'Open &amp; Edit' +
+                '</button>' +
+                '<button type="button" onclick="deleteSavedRecipe(\'' + rec.id + '\')" title="Delete saved recipe" class="p-1.5 rounded-lg text-warmMuted hover:text-red-600 hover:bg-red-50 transition">' +
+                  '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>' +
+                '</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
+    }
+
+    function loadRecipeIntoCalculator(recipeId) {
+      var found = state.savedRecipes.find(function (r) { return r.id === recipeId; });
+      if (!found) return;
+      state.currentRecipe = JSON.parse(JSON.stringify(found));
+      saveState();
+      switchTab('calculator');
+      showToast('Loaded "' + found.name + '"');
+    }
+
+    function deleteSavedRecipe(recipeId) {
+      state.savedRecipes = state.savedRecipes.filter(function (r) { return r.id !== recipeId; });
+      saveState();
+      updateBadges();
+      renderSavedMenu();
+      showToast('Removed product from Saved Menu');
+    }
+
+    // -----------------------------------------------------------------------
+    // 8. ORDERS & CALENDAR MODULE (CAKES, CATERING, PHOTOS, GOOGLE MAPS PIN)
+    // -----------------------------------------------------------------------
+    function setOrdersViewMode(mode) {
+      ordersViewMode = mode;
+      var boardBtn = document.getElementById('ordersModeBoardBtn');
+      var calBtn = document.getElementById('ordersModeCalendarBtn');
+      var boardView = document.getElementById('ordersBoardView');
+      var calView = document.getElementById('ordersCalendarView');
+
+      if (mode === 'calendar') {
+        calBtn.className = 'px-3.5 py-2 rounded-lg text-xs font-semibold bg-white text-espresso shadow-sm transition flex items-center gap-1.5';
+        boardBtn.className = 'px-3.5 py-2 rounded-lg text-xs font-semibold text-warmMuted hover:text-espresso transition flex items-center gap-1.5';
+        calView.classList.remove('hidden');
+        boardView.classList.add('hidden');
+        renderCalendarGrid();
+      } else {
+        boardBtn.className = 'px-3.5 py-2 rounded-lg text-xs font-semibold bg-white text-espresso shadow-sm transition flex items-center gap-1.5';
+        calBtn.className = 'px-3.5 py-2 rounded-lg text-xs font-semibold text-warmMuted hover:text-espresso transition flex items-center gap-1.5';
+        boardView.classList.remove('hidden');
+        calView.classList.add('hidden');
+        renderOrdersCards();
+      }
+    }
+
+    function setOrderFilter(filter) {
+      orderStatusFilter = filter;
+      var btns = document.querySelectorAll('.order-filter-btn');
+      for (var i = 0; i < btns.length; i++) {
+        var btn = btns[i];
+        if (btn.dataset.filter === filter) {
+          btn.className = 'order-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-sage text-white transition';
+        } else {
+          btn.className = 'order-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white border border-warmBorder text-warmMuted hover:text-espresso transition';
+        }
+      }
+      renderOrdersCards();
+    }
+
+    function renderOrdersSection() {
+      renderOrdersKpis();
+      if (ordersViewMode === 'calendar') {
+        renderCalendarGrid();
+      } else {
+        renderOrdersCards();
+      }
+    }
+
+    function renderOrdersKpis() {
+      var strip = document.getElementById('ordersKpiStrip');
+      var activeOrders = state.orders.filter(function (o) { return o.status !== 'Delivered'; });
+      var bookedRevenue = activeOrders.reduce(function (acc, o) { return acc + (parseFloat(o.totalPrice) || 0); }, 0);
+      var balanceDue = activeOrders.reduce(function (acc, o) {
+        return acc + Math.max(0, (parseFloat(o.totalPrice) || 0) - (parseFloat(o.depositPaid) || 0));
+      }, 0);
+      var cakeCount = activeOrders.filter(function (o) { return o.type === 'cake'; }).length;
+
+      strip.innerHTML =
+        '<div class="bg-alabaster rounded-xl p-3 border border-warmBorder">' +
+          '<div class="text-[11px] font-medium text-warmMuted">Active Bookings</div>' +
+          '<div class="font-mono text-lg font-bold text-espresso mt-0.5">' + activeOrders.length + ' orders</div>' +
+        '</div>' +
+        '<div class="bg-alabaster rounded-xl p-3 border border-warmBorder">' +
+          '<div class="text-[11px] font-medium text-warmMuted">Custom Cakes Active</div>' +
+          '<div class="font-mono text-lg font-bold text-terracotta mt-0.5">' + cakeCount + ' cakes</div>' +
+        '</div>' +
+        '<div class="bg-alabaster rounded-xl p-3 border border-warmBorder">' +
+          '<div class="text-[11px] font-medium text-warmMuted">Booked Revenue</div>' +
+          '<div class="font-mono text-lg font-bold text-sage mt-0.5">' + formatMoney(bookedRevenue) + '</div>' +
+        '</div>' +
+        '<div class="bg-alabaster rounded-xl p-3 border border-warmBorder">' +
+          '<div class="text-[11px] font-medium text-warmMuted">Remaining Balance Due</div>' +
+          '<div class="font-mono text-lg font-bold text-espresso mt-0.5">' + formatMoney(balanceDue) + '</div>' +
+        '</div>';
+    }
+
+    function getStatusBadgeClasses(status) {
+      if (status === 'Inquiry') return 'bg-amber-50 text-amber-800 border-amber-200';
+      if (status === 'Confirmed') return 'bg-sageLight text-sage border-sage/25';
+      if (status === 'In Prep') return 'bg-terracotta/10 text-terracotta border-terracotta/25';
+      if (status === 'Ready') return 'bg-sky-50 text-sky-800 border-sky-200';
+      if (status === 'Delivered') return 'bg-warmSurface text-warmMuted border-warmBorder';
+      return 'bg-alabaster text-espresso border-warmBorder';
+    }
+
+    function renderOrdersCards() {
+      var grid = document.getElementById('ordersCardsGrid');
+      var search = (document.getElementById('orderSearchInput').value || '').toLowerCase().trim();
+
+      var filtered = state.orders
+        .filter(function (o) {
+          if (orderStatusFilter === 'upcoming') {
+            return ['Inquiry', 'Confirmed', 'In Prep'].indexOf(o.status) !== -1;
+          }
+          if (orderStatusFilter === 'Ready') {
+            return ['Ready', 'Delivered'].indexOf(o.status) !== -1;
+          }
+          if (orderStatusFilter !== 'all') {
+            return o.status === orderStatusFilter;
+          }
+          return true;
+        })
+        .filter(function (o) {
+          if (!search) return true;
+          return (
+            (o.clientName || '').toLowerCase().indexOf(search) !== -1 ||
+            (o.title || '').toLowerCase().indexOf(search) !== -1 ||
+            ((o.cakeSpecs && o.cakeSpecs.flavor) || '').toLowerCase().indexOf(search) !== -1 ||
+            ((o.cateringSpecs && o.cateringSpecs.menuNotes) || '').toLowerCase().indexOf(search) !== -1
+          );
+        })
+        .sort(function (a, b) {
+          return (a.eventDate || '').localeCompare(b.eventDate || '');
+        });
+
+      if (filtered.length === 0) {
+        grid.innerHTML =
+          '<div class="col-span-full bg-white rounded-2xl border border-warmBorder p-10 text-center">' +
+            '<p class="font-serif text-lg font-bold text-espresso">No orders match this view</p>' +
+            '<p class="text-sm text-warmMuted mt-1">Click "+ New Order" to schedule a custom cake or catering event.</p>' +
+          '</div>';
+        return;
+      }
+
+      var statusList = ['Inquiry', 'Confirmed', 'In Prep', 'Ready', 'Delivered'];
+
+      grid.innerHTML = filtered.map(function (ord) {
+        var balance = Math.max(0, (parseFloat(ord.totalPrice) || 0) - (parseFloat(ord.depositPaid) || 0));
+        var isPaidFull = balance <= 0.009;
+        var typeEmoji = ord.type === 'cake' ? '🎂' : (ord.type === 'catering' ? '🍲' : '✨');
+
+        var specsHtml = '';
+        if (ord.type === 'cake' && ord.cakeSpecs) {
+          var tags = (ord.cakeSpecs.dietary || []).map(function (t) {
+            return '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-sageLight text-sage">' + escapeHtml(t) + '</span>';
+          }).join('');
+          specsHtml =
+            '<div class="bg-alabaster rounded-xl p-3 border border-warmBorder space-y-1.5 text-xs">' +
+              (ord.cakeSpecs.size ? '<div><span class="font-semibold text-warmMuted">Size:</span> <span class="font-medium text-espresso">' + escapeHtml(ord.cakeSpecs.size) + '</span></div>' : '') +
+              (ord.cakeSpecs.flavor ? '<div><span class="font-semibold text-warmMuted">Flavor:</span> <span class="font-medium text-espresso">' + escapeHtml(ord.cakeSpecs.flavor) + '</span></div>' : '') +
+              (ord.cakeSpecs.filling ? '<div><span class="font-semibold text-warmMuted">Filling/Frosting:</span> <span class="font-medium text-espresso">' + escapeHtml(ord.cakeSpecs.filling) + '</span></div>' : '') +
+              (ord.cakeSpecs.inscription ? '<div><span class="font-semibold text-warmMuted">Inscription:</span> <span class="italic text-espresso">' + escapeHtml(ord.cakeSpecs.inscription) + '</span></div>' : '') +
+              (tags ? '<div class="flex flex-wrap gap-1 pt-1">' + tags + '</div>' : '') +
+            '</div>';
+        } else if (ord.type === 'catering' && ord.cateringSpecs) {
+          specsHtml =
+            '<div class="bg-alabaster rounded-xl p-3 border border-warmBorder space-y-1.5 text-xs">' +
+              '<div class="flex items-center justify-between">' +
+                '<span><span class="font-semibold text-warmMuted">Guests:</span> <span class="font-mono font-bold text-espresso">' + (ord.cateringSpecs.guests || 0) + ' portions</span></span>' +
+                '<span class="text-[11px] font-semibold text-sage">' + escapeHtml(ord.cateringSpecs.style || '') + '</span>' +
+              '</div>' +
+              (ord.cateringSpecs.menuNotes ? '<p class="text-espresso leading-relaxed">' + escapeHtml(ord.cateringSpecs.menuNotes) + '</p>' : '') +
+            '</div>';
+        } else if (ord.customDetails) {
+          specsHtml =
+            '<div class="bg-alabaster rounded-xl p-3 border border-warmBorder text-xs text-espresso">' +
+              escapeHtml(ord.customDetails) +
+            '</div>';
+        }
+
+        var photosHtml = (ord.photos && ord.photos.length > 0)
+          ? '<div class="flex items-center gap-2 overflow-x-auto pt-1">' +
+              ord.photos.map(function (src) {
+                return '<img src="' + src + '" alt="Reference" class="w-16 h-16 rounded-xl object-cover border border-warmBorder shrink-0" />';
+              }).join('') +
+            '</div>'
+          : '';
+
+        var mapInfo = buildGoogleMapsInfo(ord.mapsLocation, ord.address);
+        var deliveryBlockHtml = ord.fulfillment === 'Delivery'
+          ? '<div class="bg-sageLight/55 rounded-xl p-2.5 border border-sage/20 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">' +
+              '<div class="min-w-0 space-y-0.5">' +
+                '<div class="font-semibold text-espresso truncate">📍 ' + escapeHtml(ord.address || 'Delivery Location Pin') + '</div>' +
+                (ord.mapsLocation ? '<div class="font-mono text-[11px] text-sage truncate">' + escapeHtml(mapInfo.displayLabel) + '</div>' : '') +
+              '</div>' +
+              (mapInfo.url
+                ? '<div class="flex items-center gap-1.5 shrink-0">' +
+                    '<a href="' + mapInfo.url + '" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg bg-sage text-white text-[11px] font-bold hover:bg-sage/90 transition inline-flex items-center gap-1">Open in Google Maps &#8599;</a>' +
+                    '<button type="button" onclick="copyDriverDirections(\'' + ord.id + '\')" title="Copy Pin & Directions for Driver" class="px-2 py-1.5 rounded-lg bg-white border border-sage/30 text-espresso text-[11px] font-semibold hover:bg-warmSurface transition">Copy Pin</button>' +
+                  '</div>'
+                : '') +
+            '</div>'
+          : '';
+
+        var statusOptions = statusList.map(function (st) {
+          return '<option value="' + st + '" ' + (st === ord.status ? 'selected' : '') + '>' + st + '</option>';
+        }).join('');
+
+        var paidHtml = isPaidFull
+          ? '<span class="font-mono font-bold text-sage">PAID IN FULL</span>'
+          : '<span class="text-warmMuted">Due:</span> <span class="font-mono font-bold text-terracotta">' + formatMoney(balance) + '</span>';
+
+        return (
+          '<div class="bg-white rounded-2xl border border-warmBorder p-5 card-shadow flex flex-col justify-between space-y-4">' +
+            '<div class="space-y-3">' +
+              '<div class="flex items-center justify-between gap-2">' +
+                '<div class="flex items-center gap-2 text-xs font-mono font-semibold text-espresso">' +
+                  '<span class="px-2.5 py-1 rounded-lg bg-alabaster border border-warmBorder">📅 ' + formatFriendlyDate(ord.eventDate) + ' &bull; ' + (ord.eventTime || '12:00') + '</span>' +
+                  '<span class="text-[11px] font-sans font-semibold text-warmMuted">' + ord.fulfillment + '</span>' +
+                '</div>' +
+                '<select onchange="quickUpdateOrderStatus(\'' + ord.id + '\', this.value)" class="text-xs font-bold px-2.5 py-1 rounded-full border cursor-pointer focus:outline-none ' + getStatusBadgeClasses(ord.status) + '">' +
+                  statusOptions +
+                '</select>' +
+              '</div>' +
+              '<div>' +
+                '<h3 class="font-serif text-lg font-bold text-espresso leading-snug">' + typeEmoji + ' ' + escapeHtml(ord.title) + '</h3>' +
+                '<div class="text-xs text-warmMuted mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1">' +
+                  '<span class="font-semibold text-espresso">' + escapeHtml(ord.clientName) + '</span>' +
+                  (ord.clientPhone ? '<span class="font-mono">' + escapeHtml(ord.clientPhone) + '</span>' : '') +
+                '</div>' +
+              '</div>' +
+              deliveryBlockHtml +
+              specsHtml +
+              photosHtml +
+              (ord.notes ? '<p class="text-xs text-warmMuted italic">Note: ' + escapeHtml(ord.notes) + '</p>' : '') +
+            '</div>' +
+            '<div class="pt-3 border-t border-warmBorder space-y-3">' +
+              '<div class="flex items-center justify-between text-xs bg-alabaster rounded-xl px-3 py-2 border border-warmBorder">' +
+                '<div><span class="text-warmMuted">Total:</span> <span class="font-mono font-bold text-espresso">' + formatMoney(ord.totalPrice) + '</span></div>' +
+                '<div><span class="text-warmMuted">Paid:</span> <span class="font-mono font-bold text-sage">' + formatMoney(ord.depositPaid) + '</span></div>' +
+                '<div>' + paidHtml + '</div>' +
+              '</div>' +
+              '<div class="flex items-center justify-between gap-2">' +
+                '<button type="button" onclick="openInvoiceModal(\'' + ord.id + '\')" class="px-3 py-1.5 rounded-lg bg-sageLight text-sage hover:bg-sage hover:text-white text-xs font-semibold transition flex items-center gap-1.5">' +
+                  '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>' +
+                  'Invoice / Prep Sheet' +
+                '</button>' +
+                '<div class="flex items-center gap-1.5">' +
+                  '<button type="button" onclick="openOrderModal(\'' + ord.id + '\')" class="px-3 py-1.5 rounded-lg bg-espresso text-white text-xs font-semibold hover:bg-espresso/90 transition">Edit</button>' +
+                  '<button type="button" onclick="deleteOrder(\'' + ord.id + '\')" title="Delete order" class="p-1.5 rounded-lg text-warmMuted hover:text-red-600 hover:bg-red-50 transition">' +
+                    '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>' +
+                  '</button>' +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
+    }
+
+    function quickUpdateOrderStatus(orderId, newStatus) {
+      var ord = state.orders.find(function (o) { return o.id === orderId; });
+      if (!ord) return;
+      ord.status = newStatus;
+      saveState();
+      updateBadges();
+      renderOrdersSection();
+      showToast('Order marked "' + newStatus + '"');
+    }
+
+    function deleteOrder(orderId) {
+      state.orders = state.orders.filter(function (o) { return o.id !== orderId; });
+      saveState();
+      updateBadges();
+      renderOrdersSection();
+      showToast('Order removed');
+    }
+
+    function changeCalendarMonth(delta) {
+      calendarCursorDate = new Date(calendarCursorDate.getFullYear(), calendarCursorDate.getMonth() + delta, 1);
+      renderCalendarGrid();
+    }
+
+    function jumpCalendarToday() {
+      calendarCursorDate = new Date();
+      selectedCalendarDateStr = new Date().toISOString().split('T')[0];
+      renderCalendarGrid();
+    }
+
+    function selectCalendarDay(dateStr) {
+      selectedCalendarDateStr = dateStr;
+      renderCalendarGrid();
+    }
+
+    function renderCalendarGrid() {
+      var year = calendarCursorDate.getFullYear();
+      var month = calendarCursorDate.getMonth();
+      var monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+      document.getElementById('calendarMonthLabel').textContent = monthNames[month] + ' ' + year;
+
+      var firstDayOfWeek = new Date(year, month, 1).getDay();
+      var daysInMonth = new Date(year, month + 1, 0).getDate();
+      var todayStr = new Date().toISOString().split('T')[0];
+
+      var cells = [];
+      for (var i = 0; i < firstDayOfWeek; i++) {
+        cells.push('<div class="h-20 sm:h-24 rounded-xl bg-alabaster/40 border border-transparent"></div>');
+      }
+
+      for (var day = 1; day <= daysInMonth; day++) {
+        var dateStr = year + '-' + String(month + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+        var dayOrders = state.orders.filter(function (o) { return o.eventDate === dateStr; });
+        var isSelected = dateStr === selectedCalendarDateStr;
+        var isToday = dateStr === todayStr;
+
+        var borderClass = isSelected
+          ? 'border-2 border-terracotta bg-terracotta/5'
+          : (isToday ? 'border border-sage bg-sageLight/30' : 'border border-warmBorder bg-white hover:bg-alabaster');
+
+        var badgesHtml = dayOrders.slice(0, 2).map(function (o) {
+          var pillColor = o.type === 'cake' ? 'bg-terracotta text-white' : 'bg-sage text-white';
+          return '<div class="text-[10px] font-semibold truncate px-1.5 py-0.5 rounded ' + pillColor + '">' + escapeHtml((o.clientName || '').split(' ')[0]) + '</div>';
+        }).join('');
+
+        var moreHtml = dayOrders.length > 2
+          ? '<div class="text-[9px] font-mono text-warmMuted">+' + (dayOrders.length - 2) + ' more</div>'
+          : '';
+
+        cells.push(
+          '<button type="button" onclick="selectCalendarDay(\'' + dateStr + '\')" class="h-20 sm:h-24 p-1.5 rounded-xl text-left flex flex-col justify-between transition ' + borderClass + '">' +
+            '<div class="flex items-center justify-between w-full">' +
+              '<span class="font-mono text-xs font-bold ' + (isToday ? 'text-sage' : 'text-espresso') + '">' + day + '</span>' +
+              (dayOrders.length > 0 ? '<span class="w-1.5 h-1.5 rounded-full bg-terracotta"></span>' : '') +
+            '</div>' +
+            '<div class="w-full space-y-0.5 overflow-hidden">' + badgesHtml + moreHtml + '</div>' +
+          '</button>'
+        );
+      }
+
+      document.getElementById('calendarDaysGrid').innerHTML = cells.join('');
+      renderSelectedDayAgenda();
+    }
+
+    function renderSelectedDayAgenda() {
+      document.getElementById('selectedDateHeading').textContent = formatFriendlyDate(selectedCalendarDateStr);
+      var list = document.getElementById('selectedDayOrdersList');
+      var dayOrders = state.orders.filter(function (o) { return o.eventDate === selectedCalendarDateStr; });
+
+      if (dayOrders.length === 0) {
+        list.innerHTML =
+          '<div class="text-center py-8 px-3 rounded-xl bg-alabaster border border-dashed border-warmBorder">' +
+            '<p class="text-xs font-medium text-warmMuted">No orders scheduled for this date.</p>' +
+            '<button type="button" onclick="openOrderModalForSelectedDate()" class="mt-2 text-xs font-semibold text-terracotta hover:underline">+ Book an order for this day</button>' +
+          '</div>';
+        return;
+      }
+
+      list.innerHTML = dayOrders.map(function (ord) {
+        var mapInfo = ord.fulfillment === 'Delivery' ? buildGoogleMapsInfo(ord.mapsLocation, ord.address) : null;
+        return (
+          '<div class="p-3.5 rounded-xl bg-alabaster border border-warmBorder space-y-2">' +
+            '<div class="flex items-center justify-between">' +
+              '<span class="font-mono text-xs font-bold text-sage">' + (ord.eventTime || '12:00') + ' &bull; ' + ord.fulfillment + '</span>' +
+              '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ' + getStatusBadgeClasses(ord.status) + '">' + ord.status + '</span>' +
+            '</div>' +
+            '<div class="font-serif font-bold text-sm text-espresso">' + escapeHtml(ord.title) + '</div>' +
+            '<div class="text-xs text-warmMuted">Client: <span class="font-semibold text-espresso">' + escapeHtml(ord.clientName) + '</span></div>' +
+            (mapInfo && mapInfo.url
+              ? '<div class="pt-1 flex flex-wrap items-center gap-1.5">' +
+                  '<a href="' + mapInfo.url + '" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded-md bg-sage text-white text-[11px] font-semibold hover:bg-sage/90 transition">Open in Google Maps &#8599;</a>' +
+                  '<button type="button" onclick="copyDriverDirections(\'' + ord.id + '\')" class="px-2 py-1 rounded-md bg-white border border-warmBorder text-espresso text-[11px] font-semibold hover:bg-warmSurface transition">Copy Pin</button>' +
+                '</div>'
+              : '') +
+            '<div class="flex items-center justify-between pt-1">' +
+              '<span class="font-mono text-xs font-bold text-espresso">' + formatMoney(ord.totalPrice) + '</span>' +
+              '<button type="button" onclick="openOrderModal(\'' + ord.id + '\')" class="text-xs font-semibold text-terracotta hover:underline">Open Details &rarr;</button>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
+    }
+
+    function openOrderModalForSelectedDate() {
+      openOrderModal();
+      if (selectedCalendarDateStr) {
+        document.getElementById('orderEventDate').value = selectedCalendarDateStr;
+      }
+    }
+
+    function selectOrderType(type) {
+      document.getElementById('orderTypeInput').value = type;
+      var types = ['cake', 'catering', 'custom'];
+      for (var i = 0; i < types.length; i++) {
+        var t = types[i];
+        var btn = document.getElementById('typeBtn-' + t);
+        if (t === type) {
+          btn.className = 'order-type-btn py-2.5 px-3 rounded-xl border-2 border-sage bg-sageLight text-sage text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition';
+        } else {
+          btn.className = 'order-type-btn py-2.5 px-3 rounded-xl border border-warmBorder bg-alabaster text-warmMuted text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition';
+        }
+      }
+
+      document.getElementById('cakeSpecificFields').classList.toggle('hidden', type !== 'cake');
+      document.getElementById('cateringSpecificFields').classList.toggle('hidden', type !== 'catering');
+      document.getElementById('customSpecificFields').classList.toggle('hidden', type !== 'custom');
+    }
+
+    function toggleDeliveryFields() {
+      var val = document.getElementById('orderFulfillment').value;
+      document.getElementById('deliveryAddressBox').classList.toggle('hidden', val !== 'Delivery');
+      if (val === 'Delivery') {
+        updateMapsPinPreview();
+      }
+    }
+
+    // Google Maps & GPS Coordinate Parser
+    function parseDmsToDecimal(dmsStr) {
+      var dmsRegex = /(\d{1,3})[°\s]+(\d{1,2})['′\s]+(\d{1,2}(?:\.\d+)?)["″\s]*([NSEW])/gi;
+      var matches = [];
+      var m;
+      while ((m = dmsRegex.exec(dmsStr)) !== null) {
+        matches.push(m);
+      }
+      if (matches.length !== 2) return null;
+
+      var coords = matches.map(function (match) {
+        var deg = parseFloat(match[1]);
+        var min = parseFloat(match[2]);
+        var sec = parseFloat(match[3]);
+        var hemi = match[4].toUpperCase();
+        var dec = deg + min / 60 + sec / 3600;
+        if (hemi === 'S' || hemi === 'W') dec = -dec;
+        return dec;
+      });
+
+      if (Math.abs(coords[0]) <= 90 && Math.abs(coords[1]) <= 180) {
+        return { lat: Number(coords[0].toFixed(6)), lng: Number(coords[1].toFixed(6)) };
+      }
+      return null;
+    }
+
+    function buildGoogleMapsInfo(rawLocationInput, landmarkFallback) {
+      var raw = (rawLocationInput || '').trim();
+      var landmark = (landmarkFallback || '').trim();
+
+      if (!raw && !landmark) {
+        return { url: '', displayLabel: '', coordsText: '' };
+      }
+
+      if (/^https?:\/\//i.test(raw)) {
+        var atMatch = raw.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+        var qMatch = raw.match(/[?&](?:q|query|ll)=(-?\d+\.\d+),(-?\d+\.\d+)/);
+        var found = atMatch || qMatch;
+        var coordsText = found ? (Number(found[1]).toFixed(5) + ', ' + Number(found[2]).toFixed(5)) : 'Google Maps Shared Pin';
+        return {
+          url: raw,
+          displayLabel: coordsText,
+          coordsText: found ? (found[1] + ', ' + found[2]) : raw
+        };
+      }
+
+      var decMatch = raw.match(/^(-?\d{1,2}(?:\.\d+)?)\s*[,;\s]\s*(-?\d{1,3}(?:\.\d+)?)$/);
+      if (decMatch) {
+        var lat = parseFloat(decMatch[1]);
+        var lng = parseFloat(decMatch[2]);
+        if (Math.abs(lat) <= 90 && Math.abs(lng) <= 180) {
+          var cleanPair = lat + ', ' + lng;
+          return {
+            url: 'https://www.google.com/maps?q=' + encodeURIComponent(lat + ',' + lng),
+            displayLabel: 'GPS: ' + cleanPair,
+            coordsText: cleanPair
+          };
+        }
+      }
+
+      var dms = parseDmsToDecimal(raw);
+      if (dms) {
+        var dmsPair = dms.lat + ', ' + dms.lng;
+        return {
+          url: 'https://www.google.com/maps?q=' + encodeURIComponent(dms.lat + ',' + dms.lng),
+          displayLabel: 'GPS: ' + dmsPair,
+          coordsText: dmsPair
+        };
+      }
+
+      var queryText = raw || landmark;
+      return {
+        url: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(queryText),
+        displayLabel: raw ? ('Map Query: ' + raw) : 'Landmark Search',
+        coordsText: queryText
+      };
+    }
+
+    function updateMapsPinPreview() {
+      var rawLoc = (document.getElementById('orderMapsLocation') && document.getElementById('orderMapsLocation').value) || '';
+      var landmark = (document.getElementById('orderAddress') && document.getElementById('orderAddress').value) || '';
+      var previewBox = document.getElementById('mapsPinPreviewBox');
+      var previewLabel = document.getElementById('mapsPinPreviewLabel');
+      var verifyLink = document.getElementById('mapsPinVerifyLink');
+
+      if (!previewBox) return;
+      var info = buildGoogleMapsInfo(rawLoc, landmark);
+      if (!info.url) {
+        previewBox.classList.add('hidden');
+        previewBox.classList.remove('flex');
+        return;
+      }
+
+      previewBox.classList.remove('hidden');
+      previewBox.classList.add('flex');
+      previewLabel.textContent = landmark ? (info.displayLabel + ' — ' + landmark) : info.displayLabel;
+      verifyLink.href = info.url;
+    }
+
+    function captureCurrentGpsLocation() {
+      var btn = document.getElementById('captureGpsBtn');
+      var input = document.getElementById('orderMapsLocation');
+      if (!navigator.geolocation) {
+        showToast('GPS is not supported in this browser — paste coordinates or a Maps link');
+        return;
+      }
+
+      var originalHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.textContent = 'Locating GPS...';
+
+      navigator.geolocation.getCurrentPosition(
+        function (pos) {
+          var lat = pos.coords.latitude.toFixed(6);
+          var lng = pos.coords.longitude.toFixed(6);
+          input.value = lat + ', ' + lng;
+          updateMapsPinPreview();
+          btn.disabled = false;
+          btn.innerHTML = originalHtml;
+          showToast('Captured live GPS coordinates (' + lat + ', ' + lng + ')');
+        },
+        function (err) {
+          btn.disabled = false;
+          btn.innerHTML = originalHtml;
+          var reason = err.code === 1
+            ? 'Location permission blocked — paste coordinates or Google Maps link directly'
+            : 'Unable to lock GPS right now — paste coordinates or Google Maps link';
+          showToast(reason);
+        },
+        { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
+      );
+    }
+
+    function copyClientLocationRequest() {
+      var clientName = (document.getElementById('orderClientName').value || '').trim() || 'there';
+      var rawDate = document.getElementById('orderEventDate').value || '';
+      var dateText = rawDate ? formatFriendlyDate(rawDate) : 'your upcoming order';
+
+      var msg = 'Hi ' + clientName + ', to make delivery smooth, please tap the \'+\' or paperclip icon in WhatsApp and share your Current Location (or send your Google Maps pin) for your order on ' + dateText + '. Thank you!';
+      copyTextSafely(msg, 'Copied WhatsApp location request message!');
+    }
+
+    function copyDriverDirections(orderId) {
+      var ord = state.orders.find(function (o) { return o.id === orderId; });
+      if (!ord) return;
+      var mapInfo = buildGoogleMapsInfo(ord.mapsLocation, ord.address);
+      var lines = [
+        'DELIVERY PIN — ' + ord.title,
+        'Client: ' + ord.clientName + (ord.clientPhone ? ' (' + ord.clientPhone + ')' : ''),
+        'When: ' + formatFriendlyDate(ord.eventDate) + ' at ' + (ord.eventTime || ''),
+        ord.address ? ('Landmark: ' + ord.address) : '',
+        ord.mapsLocation ? ('Coordinates / Pin: ' + ord.mapsLocation) : '',
+        mapInfo.url ? ('Google Maps: ' + mapInfo.url) : ''
+      ].filter(Boolean);
+
+      copyTextSafely(lines.join('\n'), 'Copied driver pin & Google Maps link!');
+    }
+
+    function copyTextSafely(text, successMessage) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () {
+          showToast(successMessage);
+        }).catch(function () {
+          fallbackExecCopy(text, successMessage);
+        });
+      } else {
+        fallbackExecCopy(text, successMessage);
+      }
+    }
+
+    function fallbackExecCopy(text, successMessage) {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMessage);
+      } catch (_) {
+        showToast('Could not copy automatically');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function updateOrderModalBalance() {
+      var total = parseFloat(document.getElementById('orderTotalPrice').value) || 0;
+      var dep = parseFloat(document.getElementById('orderDepositPaid').value) || 0;
+      var bal = Math.max(0, total - dep);
+      document.getElementById('orderModalBalanceDisplay').textContent = formatMoney(bal);
+    }
+
+    function populateSavedMenuDropdownInOrderModal() {
+      var sel = document.querySelector('#cateringSpecificFields select');
+      if (!sel) return;
+      sel.innerHTML = '<option value="">+ Pull from Saved Menu...</option>' +
+        state.savedRecipes.map(function (r) {
+          return '<option value="' + r.id + '">' + escapeHtml(r.name) + ' (' + r.servings + ' srv)</option>';
+        }).join('');
+    }
+
+    function appendSavedMenuToOrder(selectEl) {
+      var id = selectEl.value;
+      if (!id) return;
+      var rec = state.savedRecipes.find(function (r) { return r.id === id; });
+      if (rec) {
+        var box = document.getElementById('cateringMenuNotesInput');
+        var addition = rec.name + ' (' + rec.servings + ' servings)';
+        box.value = box.value ? (box.value + ', ' + addition) : addition;
+      }
+      selectEl.value = '';
+    }
+
+    function openOrderModal(editOrderId) {
+      populateSavedMenuDropdownInOrderModal();
+      var modal = document.getElementById('orderModal');
+      var titleEl = document.getElementById('orderModalTitle');
+
+      var cbs = document.querySelectorAll('.dietary-checkbox');
+      for (var i = 0; i < cbs.length; i++) {
+        cbs[i].checked = false;
+      }
+
+      if (editOrderId) {
+        var ord = state.orders.find(function (o) { return o.id === editOrderId; });
+        if (!ord) return;
+        titleEl.textContent = 'Edit Client Order';
+        document.getElementById('orderIdInput').value = ord.id;
+        selectOrderType(ord.type || 'cake');
+        document.getElementById('orderClientName').value = ord.clientName || '';
+        document.getElementById('orderClientPhone').value = ord.clientPhone || '';
+        document.getElementById('orderEventDate').value = ord.eventDate || getRelativeDateStr(2);
+        document.getElementById('orderEventTime').value = ord.eventTime || '14:00';
+        document.getElementById('orderStatus').value = ord.status || 'Confirmed';
+        document.getElementById('orderTitle').value = ord.title || '';
+
+        document.getElementById('cakeSizeInput').value = (ord.cakeSpecs && ord.cakeSpecs.size) || '';
+        document.getElementById('cakeFlavorInput').value = (ord.cakeSpecs && ord.cakeSpecs.flavor) || '';
+        document.getElementById('cakeFillingInput').value = (ord.cakeSpecs && ord.cakeSpecs.filling) || '';
+        document.getElementById('cakeInscriptionInput').value = (ord.cakeSpecs && ord.cakeSpecs.inscription) || '';
+        var dietaryList = (ord.cakeSpecs && ord.cakeSpecs.dietary) || [];
+        for (var j = 0; j < cbs.length; j++) {
+          if (dietaryList.indexOf(cbs[j].value) !== -1) {
+            cbs[j].checked = true;
+          }
+        }
+
+        document.getElementById('cateringGuestsInput').value = (ord.cateringSpecs && ord.cateringSpecs.guests) || '';
+        document.getElementById('cateringStyleInput').value = (ord.cateringSpecs && ord.cateringSpecs.style) || 'Buffet / Chafing Dishes';
+        document.getElementById('cateringMenuNotesInput').value = (ord.cateringSpecs && ord.cateringSpecs.menuNotes) || '';
+        document.getElementById('customDetailsInput').value = ord.customDetails || '';
+
+        modalDraftPhotos = (ord.photos || []).slice();
+        document.getElementById('orderFulfillment').value = ord.fulfillment || 'Pickup';
+        document.getElementById('orderMapsLocation').value = ord.mapsLocation || '';
+        document.getElementById('orderAddress').value = ord.address || '';
+        document.getElementById('orderTotalPrice').value = ord.totalPrice != null ? ord.totalPrice : 0;
+        document.getElementById('orderDepositPaid').value = ord.depositPaid != null ? ord.depositPaid : 0;
+        document.getElementById('orderGeneralNotes').value = ord.notes || '';
+      } else {
+        titleEl.textContent = 'Create New Order';
+        document.getElementById('orderIdInput').value = '';
+        selectOrderType('cake');
+        document.getElementById('orderClientName').value = '';
+        document.getElementById('orderClientPhone').value = '';
+        document.getElementById('orderEventDate').value = getRelativeDateStr(4);
+        document.getElementById('orderEventTime').value = '14:00';
+        document.getElementById('orderStatus').value = 'Confirmed';
+        document.getElementById('orderTitle').value = '';
+
+        document.getElementById('cakeSizeInput').value = '';
+        document.getElementById('cakeFlavorInput').value = '';
+        document.getElementById('cakeFillingInput').value = '';
+        document.getElementById('cakeInscriptionInput').value = '';
+
+        document.getElementById('cateringGuestsInput').value = '50';
+        document.getElementById('cateringStyleInput').value = 'Buffet / Chafing Dishes';
+        document.getElementById('cateringMenuNotesInput').value = '';
+        document.getElementById('customDetailsInput').value = '';
+
+        modalDraftPhotos = [];
+        document.getElementById('orderFulfillment').value = 'Pickup';
+        document.getElementById('orderMapsLocation').value = '';
+        document.getElementById('orderAddress').value = '';
+        document.getElementById('orderTotalPrice').value = '100';
+        document.getElementById('orderDepositPaid').value = '50';
+        document.getElementById('orderGeneralNotes').value = '';
+      }
+
+      toggleDeliveryFields();
+      updateMapsPinPreview();
+      updateOrderModalBalance();
+      renderOrderPhotoPreviews();
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeOrderModal() {
+      var modal = document.getElementById('orderModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function handleOrderPhotoUpload(event) {
+      var files = Array.prototype.slice.call(event.target.files || []);
+      files.forEach(function (file) {
+        if (!file.type || file.type.indexOf('image/') !== 0) return;
+        var reader = new FileReader();
+        reader.onload = function (e) {
+          var img = new Image();
+          img.onload = function () {
+            var maxDim = 480;
+            var w = img.width;
+            var h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w > h) {
+                h = Math.round((h * maxDim) / w);
+                w = maxDim;
+              } else {
+                w = Math.round((w * maxDim) / h);
+                h = maxDim;
+              }
+            }
+            var canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            var ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            modalDraftPhotos.push(canvas.toDataURL('image/jpeg', 0.78));
+            renderOrderPhotoPreviews();
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+      event.target.value = '';
+    }
+
+    function addSampleInspirationSwatch() {
+      modalDraftPhotos.push(SAMPLE_CAKE_SVG_1);
+      renderOrderPhotoPreviews();
+    }
+
+    function removeDraftPhoto(idx) {
+      modalDraftPhotos.splice(idx, 1);
+      renderOrderPhotoPreviews();
+    }
+
+    function renderOrderPhotoPreviews() {
+      var container = document.getElementById('orderPhotoPreviews');
+      if (modalDraftPhotos.length === 0) {
+        container.innerHTML = '<div class="text-xs text-warmMuted italic">No inspiration photos attached yet.</div>';
+        return;
+      }
+      container.innerHTML = modalDraftPhotos.map(function (src, idx) {
+        return (
+          '<div class="relative group w-20 h-20 rounded-xl overflow-hidden border border-warmBorder bg-white">' +
+            '<img src="' + src + '" alt="Inspiration ' + (idx + 1) + '" class="w-full h-full object-cover" />' +
+            '<button type="button" onclick="removeDraftPhoto(' + idx + ')" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-espresso/80 text-white text-xs flex items-center justify-center opacity-90 hover:bg-red-600">&times;</button>' +
+          '</div>'
+        );
+      }).join('');
+    }
+
+    function handleOrderFormSubmit(e) {
+      e.preventDefault();
+      var existingId = document.getElementById('orderIdInput').value;
+      var type = document.getElementById('orderTypeInput').value;
+      var dietary = Array.prototype.slice.call(document.querySelectorAll('.dietary-checkbox:checked')).map(function (cb) {
+        return cb.value;
+      });
+
+      var orderObj = {
+        id: existingId || ('ord-' + Date.now()),
+        type: type,
+        clientName: document.getElementById('orderClientName').value.trim(),
+        clientPhone: document.getElementById('orderClientPhone').value.trim(),
+        eventDate: document.getElementById('orderEventDate').value,
+        eventTime: document.getElementById('orderEventTime').value,
+        status: document.getElementById('orderStatus').value,
+        title: document.getElementById('orderTitle').value.trim(),
+        cakeSpecs: {
+          size: document.getElementById('cakeSizeInput').value.trim(),
+          flavor: document.getElementById('cakeFlavorInput').value.trim(),
+          filling: document.getElementById('cakeFillingInput').value.trim(),
+          inscription: document.getElementById('cakeInscriptionInput').value.trim(),
+          dietary: dietary
+        },
+        cateringSpecs: {
+          guests: parseInt(document.getElementById('cateringGuestsInput').value, 10) || 0,
+          style: document.getElementById('cateringStyleInput').value,
+          menuNotes: document.getElementById('cateringMenuNotesInput').value.trim()
+        },
+        customDetails: document.getElementById('customDetailsInput').value.trim(),
+        photos: modalDraftPhotos.slice(),
+        fulfillment: document.getElementById('orderFulfillment').value,
+        mapsLocation: document.getElementById('orderMapsLocation').value.trim(),
+        address: document.getElementById('orderAddress').value.trim(),
+        totalPrice: parseFloat(document.getElementById('orderTotalPrice').value) || 0,
+        depositPaid: parseFloat(document.getElementById('orderDepositPaid').value) || 0,
+        notes: document.getElementById('orderGeneralNotes').value.trim()
+      };
+
+      var idx = state.orders.findIndex(function (o) { return o.id === orderObj.id; });
+      if (idx >= 0) {
+        state.orders[idx] = orderObj;
+      } else {
+        state.orders.unshift(orderObj);
+      }
+
+      selectedCalendarDateStr = orderObj.eventDate;
+      saveState();
+      updateBadges();
+      closeOrderModal();
+      renderOrdersSection();
+      showToast(existingId ? 'Updated client order' : 'New order booked!');
+    }
+
+    function openInvoiceModal(orderId) {
+      var ord = state.orders.find(function (o) { return o.id === orderId; });
+      if (!ord) return;
+      currentInvoiceOrder = ord;
+      var balance = Math.max(0, (parseFloat(ord.totalPrice) || 0) - (parseFloat(ord.depositPaid) || 0));
+      var mapInfo = ord.fulfillment === 'Delivery' ? buildGoogleMapsInfo(ord.mapsLocation, ord.address) : null;
+
+      var detailLines = '';
+      if (ord.type === 'cake') {
+        detailLines =
+          '<div class="space-y-1 text-xs">' +
+            '<div><strong>Cake Size / Tiers:</strong> ' + escapeHtml((ord.cakeSpecs && ord.cakeSpecs.size) || 'Standard') + '</div>' +
+            '<div><strong>Flavor:</strong> ' + escapeHtml((ord.cakeSpecs && ord.cakeSpecs.flavor) || '-') + '</div>' +
+            '<div><strong>Filling &amp; Frosting:</strong> ' + escapeHtml((ord.cakeSpecs && ord.cakeSpecs.filling) || '-') + '</div>' +
+            '<div><strong>Inscription:</strong> ' + escapeHtml((ord.cakeSpecs && ord.cakeSpecs.inscription) || 'None') + '</div>' +
+            ((ord.cakeSpecs && ord.cakeSpecs.dietary && ord.cakeSpecs.dietary.length) ? '<div><strong>Dietary:</strong> ' + ord.cakeSpecs.dietary.join(', ') + '</div>' : '') +
+          '</div>';
+      } else if (ord.type === 'catering') {
+        detailLines =
+          '<div class="space-y-1 text-xs">' +
+            '<div><strong>Guest Count:</strong> ' + ((ord.cateringSpecs && ord.cateringSpecs.guests) || 0) + ' portions</div>' +
+            '<div><strong>Serving Style:</strong> ' + escapeHtml((ord.cateringSpecs && ord.cateringSpecs.style) || '-') + '</div>' +
+            '<div><strong>Menu &amp; Sides:</strong> ' + escapeHtml((ord.cateringSpecs && ord.cateringSpecs.menuNotes) || '-') + '</div>' +
+          '</div>';
+      } else {
+        detailLines = '<div class="text-xs">' + escapeHtml(ord.customDetails || '-') + '</div>';
+      }
+
+      document.getElementById('invoicePrintArea').innerHTML =
+        '<div class="flex items-start justify-between border-b border-warmBorder pb-4">' +
+          '<div>' +
+            '<h2 class="font-serif text-xl font-bold text-espresso">Mise &amp; Margin Catering</h2>' +
+            '<p class="text-xs text-warmMuted">Order Summary &amp; Kitchen Prep Sheet</p>' +
+          '</div>' +
+          '<div class="text-right font-mono text-xs">' +
+            '<div class="font-bold text-espresso">#' + ord.id.slice(-6).toUpperCase() + '</div>' +
+            '<div class="text-warmMuted">' + formatFriendlyDate(ord.eventDate) + ' @ ' + (ord.eventTime || '') + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="grid grid-cols-2 gap-4 text-xs bg-alabaster p-3.5 rounded-xl border border-warmBorder">' +
+          '<div>' +
+            '<div class="text-warmMuted font-semibold uppercase text-[10px]">Client</div>' +
+            '<div class="font-bold text-espresso text-sm mt-0.5">' + escapeHtml(ord.clientName) + '</div>' +
+            '<div class="font-mono text-warmMuted">' + escapeHtml(ord.clientPhone || '') + '</div>' +
+          '</div>' +
+          '<div>' +
+            '<div class="text-warmMuted font-semibold uppercase text-[10px]">Fulfillment</div>' +
+            '<div class="font-bold text-espresso text-sm mt-0.5">' + ord.fulfillment + '</div>' +
+            '<div class="text-warmMuted">' + escapeHtml(ord.address || 'Kitchen Pickup') + '</div>' +
+            (ord.fulfillment === 'Delivery' && ord.mapsLocation ? '<div class="font-mono text-[11px] text-sage mt-0.5">' + escapeHtml(ord.mapsLocation) + '</div>' : '') +
+            (mapInfo && mapInfo.url ? '<a href="' + mapInfo.url + '" target="_blank" rel="noopener noreferrer" class="inline-block mt-1 text-[11px] font-bold text-terracotta underline">Open Google Maps Pin &#8599;</a>' : '') +
+          '</div>' +
+        '</div>' +
+        '<div class="space-y-2">' +
+          '<div class="font-serif font-bold text-base text-espresso">' + escapeHtml(ord.title) + '</div>' +
+          detailLines +
+          (ord.notes ? '<div class="text-xs text-warmMuted pt-1"><strong>Prep Notes:</strong> ' + escapeHtml(ord.notes) + '</div>' : '') +
+        '</div>' +
+        '<div class="border-t border-warmBorder pt-3 space-y-1.5 font-mono text-xs">' +
+          '<div class="flex justify-between"><span>Total Order Amount:</span><span class="font-bold">' + formatMoney(ord.totalPrice) + '</span></div>' +
+          '<div class="flex justify-between text-sage"><span>Deposit Paid:</span><span>-' + formatMoney(ord.depositPaid) + '</span></div>' +
+          '<div class="flex justify-between text-base font-bold text-espresso pt-1 border-t border-warmBorder">' +
+            '<span>Balance Due:</span><span>' + formatMoney(balance) + '</span>' +
+          '</div>' +
+        '</div>';
+
+      var modal = document.getElementById('invoiceModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeInvoiceModal() {
+      var modal = document.getElementById('invoiceModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function copyInvoiceText() {
+      if (!currentInvoiceOrder) return;
+      var ord = currentInvoiceOrder;
+      var bal = Math.max(0, (parseFloat(ord.totalPrice) || 0) - (parseFloat(ord.depositPaid) || 0));
+      var mapInfo = ord.fulfillment === 'Delivery' ? buildGoogleMapsInfo(ord.mapsLocation, ord.address) : null;
+      var specLine = ord.type === 'cake'
+        ? ('Cake Specs: ' + ((ord.cakeSpecs && ord.cakeSpecs.size) || '') + ' | ' + ((ord.cakeSpecs && ord.cakeSpecs.flavor) || '') + ' | ' + ((ord.cakeSpecs && ord.cakeSpecs.filling) || '') + ' | Inscription: ' + ((ord.cakeSpecs && ord.cakeSpecs.inscription) || 'None'))
+        : (ord.type === 'catering'
+          ? ('Catering (' + ((ord.cateringSpecs && ord.cateringSpecs.guests) || 0) + ' guests): ' + ((ord.cateringSpecs && ord.cateringSpecs.menuNotes) || ''))
+          : ('Details: ' + (ord.customDetails || '')));
+
+      var lines = [
+        'ORDER SUMMARY — ' + ord.title,
+        'Client: ' + ord.clientName + ' (' + (ord.clientPhone || 'N/A') + ')',
+        'Date & Time: ' + formatFriendlyDate(ord.eventDate) + ' at ' + (ord.eventTime || ''),
+        'Fulfillment: ' + ord.fulfillment + (ord.address ? ' - ' + ord.address : ''),
+        (ord.fulfillment === 'Delivery' && ord.mapsLocation) ? ('Coordinates / Pin: ' + ord.mapsLocation) : '',
+        (mapInfo && mapInfo.url) ? ('Google Maps Link: ' + mapInfo.url) : '',
+        specLine,
+        'Total: ' + formatMoney(ord.totalPrice) + ' | Deposit Paid: ' + formatMoney(ord.depositPaid) + ' | Balance Due: ' + formatMoney(bal)
+      ].filter(Boolean);
+
+      copyTextSafely(lines.join('\n'), 'Copied client order summary & Maps link!');
+    }
+
+    // -----------------------------------------------------------------------
+    // 9. EVENT SCALE LOG MODULE (FIRST-TIME LARGE ORDER LOGGER & AUTO-SCALER)
+    // -----------------------------------------------------------------------
+    function toggleNewScaleLogForm(forceState) {
+      var form = document.getElementById('newScaleLogForm');
+      var shouldShow = typeof forceState === 'boolean' ? forceState : form.classList.contains('hidden');
+      if (shouldShow) {
+        form.classList.remove('hidden');
+        document.getElementById('scaleLogDateInput').value = new Date().toISOString().split('T')[0];
+        if (draftScaleLogRows.length === 0) {
+          draftScaleLogRows = [
+            { id: 'd-1', name: '', qty: '', unit: 'kg', totalCost: '', feedback: 'Just right', adjustPct: 0 },
+            { id: 'd-2', name: '', qty: '', unit: 'kg', totalCost: '', feedback: 'Just right', adjustPct: 0 }
+          ];
+        }
+        renderScaleLogDraftRows();
+      } else {
+        form.classList.add('hidden');
+      }
+    }
+
+    function addScaleLogDraftRow() {
+      draftScaleLogRows.push({
+        id: 'd-' + Date.now() + Math.random().toString(36).slice(2, 5),
+        name: '',
+        qty: '',
+        unit: 'kg',
+        totalCost: '',
+        feedback: 'Just right',
+        adjustPct: 0
+      });
+      renderScaleLogDraftRows();
+    }
+
+    function removeScaleLogDraftRow(id) {
+      draftScaleLogRows = draftScaleLogRows.filter(function (r) { return r.id !== id; });
+      renderScaleLogDraftRows();
+    }
+
+    function updateScaleLogDraftRow(id, field, val) {
+      var row = draftScaleLogRows.find(function (r) { return r.id === id; });
+      if (!row) return;
+      if (field === 'adjustPreset') {
+        var pct = parseInt(val, 10) || 0;
+        row.adjustPct = pct;
+        row.feedback = pct > 0 ? ('Ran low (+' + pct + '% next time)') : (pct < 0 ? ('Too much leftover (' + pct + '% next time)') : 'Just right');
+      } else {
+        row[field] = val;
+      }
+    }
+
+    function renderScaleLogDraftRows() {
+      var container = document.getElementById('scaleLogDraftRowsContainer');
+      var unitOpts = ['kg', 'g', 'lb', 'L', 'ml', 'pcs', 'bags', 'trays'];
+
+      container.innerHTML = draftScaleLogRows.map(function (row) {
+        var unitSelectHtml = unitOpts.map(function (u) {
+          return '<option value="' + u + '" ' + (u === row.unit ? 'selected' : '') + '>' + u + '</option>';
+        }).join('');
+
+        return (
+          '<div class="grid grid-cols-12 gap-2 items-center bg-alabaster p-2.5 rounded-xl border border-warmBorder">' +
+            '<div class="col-span-12 sm:col-span-4">' +
+              '<input type="text" required value="' + escapeHtml(row.name) + '" oninput="updateScaleLogDraftRow(\'' + row.id + '\', \'name\', this.value)" placeholder="Item bought (e.g., Chicken Pieces)" class="w-full px-3 py-1.5 rounded-lg bg-white border border-warmBorder text-xs sm:text-sm font-medium text-espresso focus:outline-none focus:border-sage" />' +
+            '</div>' +
+            '<div class="col-span-4 sm:col-span-2">' +
+              '<input type="number" required min="0.01" step="any" value="' + row.qty + '" oninput="updateScaleLogDraftRow(\'' + row.id + '\', \'qty\', this.value)" placeholder="Qty (45)" class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-warmBorder text-xs sm:text-sm font-mono font-semibold text-espresso focus:outline-none focus:border-sage" />' +
+            '</div>' +
+            '<div class="col-span-3 sm:col-span-1">' +
+              '<select onchange="updateScaleLogDraftRow(\'' + row.id + '\', \'unit\', this.value)" class="w-full px-1.5 py-1.5 rounded-lg bg-white border border-warmBorder text-xs font-mono text-espresso focus:outline-none focus:border-sage">' +
+                unitSelectHtml +
+              '</select>' +
+            '</div>' +
+            '<div class="col-span-5 sm:col-span-2">' +
+              '<input type="number" min="0" step="0.01" value="' + row.totalCost + '" oninput="updateScaleLogDraftRow(\'' + row.id + '\', \'totalCost\', this.value)" placeholder="Total Cost" class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-warmBorder text-xs sm:text-sm font-mono text-espresso focus:outline-none focus:border-sage" />' +
+            '</div>' +
+            '<div class="col-span-10 sm:col-span-2">' +
+              '<select onchange="updateScaleLogDraftRow(\'' + row.id + '\', \'adjustPreset\', this.value)" class="w-full px-2 py-1.5 rounded-lg bg-white border border-warmBorder text-xs text-espresso focus:outline-none focus:border-sage">' +
+                '<option value="0" ' + (row.adjustPct === 0 ? 'selected' : '') + '>Spot on (0%)</option>' +
+                '<option value="10" ' + (row.adjustPct === 10 ? 'selected' : '') + '>Ran low (+10%)</option>' +
+                '<option value="20" ' + (row.adjustPct === 20 ? 'selected' : '') + '>Way too low (+20%)</option>' +
+                '<option value="-10" ' + (row.adjustPct === -10 ? 'selected' : '') + '>Excess leftover (-10%)</option>' +
+                '<option value="-20" ' + (row.adjustPct === -20 ? 'selected' : '') + '>Way too much (-20%)</option>' +
+              '</select>' +
+            '</div>' +
+            '<div class="col-span-2 sm:col-span-1 text-right">' +
+              '<button type="button" onclick="removeScaleLogDraftRow(\'' + row.id + '\')" class="p-1.5 rounded-lg text-warmMuted hover:text-red-600">&times;</button>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
+    }
+
+    function handleSaveNewScaleLog(e) {
+      e.preventDefault();
+      var title = document.getElementById('scaleLogTitleInput').value.trim();
+      var originalPortions = Math.max(1, parseInt(document.getElementById('scaleLogPortionsInput').value, 10) || 1);
+      var eventDate = document.getElementById('scaleLogDateInput').value;
+      var notes = document.getElementById('scaleLogNotesInput').value.trim();
+
+      var validItems = draftScaleLogRows
+        .filter(function (r) { return r.name.trim() && parseFloat(r.qty) > 0; })
+        .map(function (r) {
+          return {
+            id: 'sci-' + Date.now() + Math.random().toString(36).slice(2, 5),
+            name: r.name.trim(),
+            qty: parseFloat(r.qty),
+            unit: r.unit,
+            totalCost: parseFloat(r.totalCost) || 0,
+            feedback: r.feedback || 'Just right',
+            adjustPct: parseInt(r.adjustPct, 10) || 0
+          };
+        });
+
+      if (!title || validItems.length === 0) return;
+
+      var newLog = {
+        id: 'scale-' + Date.now(),
+        title: title,
+        originalPortions: originalPortions,
+        eventDate: eventDate,
+        notes: notes,
+        items: validItems
+      };
+
+      state.scaleLogs.unshift(newLog);
+      scaleTargetsByLogId[newLog.id] = {
+        targetPortions: Math.max(10, Math.round(originalPortions / 2)),
+        applyAdjustments: true
+      };
+
+      document.getElementById('scaleLogTitleInput').value = '';
+      document.getElementById('scaleLogPortionsInput').value = '';
+      document.getElementById('scaleLogNotesInput').value = '';
+      draftScaleLogRows = [];
+      toggleNewScaleLogForm(false);
+
+      saveState();
+      updateBadges();
+      renderScaleLogs();
+      showToast('Logged "' + title + '" (' + originalPortions + ' portions)');
+    }
+
+    function updateScaleTarget(logId, targetPortions) {
+      if (!scaleTargetsByLogId[logId]) {
+        scaleTargetsByLogId[logId] = { targetPortions: 100, applyAdjustments: true };
+      }
+      scaleTargetsByLogId[logId].targetPortions = Math.max(1, parseInt(targetPortions, 10) || 1);
+      renderScaleLogs();
+    }
+
+    function toggleScaleAdjustment(logId, checked) {
+      if (!scaleTargetsByLogId[logId]) {
+        scaleTargetsByLogId[logId] = { targetPortions: 100, applyAdjustments: checked };
+      } else {
+        scaleTargetsByLogId[logId].applyAdjustments = checked;
+      }
+      renderScaleLogs();
+    }
+
+    function deleteScaleLog(logId) {
+      state.scaleLogs = state.scaleLogs.filter(function (l) { return l.id !== logId; });
+      saveState();
+      updateBadges();
+      renderScaleLogs();
+      showToast('Deleted event scale log');
+    }
+
+    function copyScaledShoppingList(logId) {
+      var log = state.scaleLogs.find(function (l) { return l.id === logId; });
+      if (!log) return;
+      var cfg = scaleTargetsByLogId[log.id] || { targetPortions: Math.round(log.originalPortions / 2), applyAdjustments: true };
+      var ratio = cfg.targetPortions / log.originalPortions;
+
+      var totalEstCost = 0;
+      var lines = [
+        'SCALED SHOPPING LIST: ' + log.title,
+        'Target Yield: ' + cfg.targetPortions + ' portions (scaled from ' + log.originalPortions + ' portions)',
+        '----------------------------------------'
+      ];
+
+      log.items.forEach(function (item) {
+        var adjFactor = cfg.applyAdjustments ? (1 + (item.adjustPct || 0) / 100) : 1;
+        var scaledQty = item.qty * ratio * adjFactor;
+        var scaledCost = (item.totalCost || 0) * ratio * adjFactor;
+        totalEstCost += scaledCost;
+        var formattedQty = Math.floor(scaledQty) === scaledQty ? String(scaledQty) : scaledQty.toFixed(2);
+        lines.push('• ' + formattedQty + ' ' + item.unit + ' — ' + item.name + ' (~' + formatMoney(scaledCost) + ')');
+      });
+
+      lines.push('----------------------------------------');
+      lines.push('Estimated Total Spend: ' + formatMoney(totalEstCost) + ' (' + formatMoney(totalEstCost / cfg.targetPortions) + ' / portion)');
+
+      copyTextSafely(lines.join('\n'), 'Copied ' + cfg.targetPortions + '-portion shopping list!');
+    }
+
+    function renderScaleLogs() {
+      var container = document.getElementById('scaleLogsListContainer');
+      if (state.scaleLogs.length === 0) {
+        container.innerHTML =
+          '<div class="bg-white rounded-2xl border border-warmBorder p-10 text-center">' +
+            '<p class="font-serif text-lg font-bold text-espresso">No large batch events logged yet</p>' +
+            '<p class="text-sm text-warmMuted mt-1">Click "+ Log New Event Purchase" above after catering a big event so you can auto-scale next time.</p>' +
+          '</div>';
+        return;
+      }
+
+      var presets = [50, 100, 150, 250, 300];
+
+      container.innerHTML = state.scaleLogs.map(function (log) {
+        if (!scaleTargetsByLogId[log.id]) {
+          scaleTargetsByLogId[log.id] = {
+            targetPortions: Math.max(10, Math.round(log.originalPortions / 2)),
+            applyAdjustments: true
+          };
+        }
+        var cfg = scaleTargetsByLogId[log.id];
+        var ratio = cfg.targetPortions / log.originalPortions;
+
+        var origTotalSpend = log.items.reduce(function (sum, it) { return sum + (parseFloat(it.totalCost) || 0); }, 0);
+        var scaledTotalSpend = 0;
+
+        var rowsHtml = log.items.map(function (item) {
+          var adjPct = item.adjustPct || 0;
+          var adjFactor = cfg.applyAdjustments ? (1 + adjPct / 100) : 1;
+          var scaledQty = item.qty * ratio * adjFactor;
+          var scaledCost = (item.totalCost || 0) * ratio * adjFactor;
+          scaledTotalSpend += scaledCost;
+
+          var fmtOrig = Math.floor(item.qty) === item.qty ? String(item.qty) : item.qty.toFixed(2);
+          var fmtScaled = scaledQty >= 10 ? scaledQty.toFixed(1).replace(/\.0$/, '') : scaledQty.toFixed(2).replace(/\.00$/, '');
+
+          var feedbackBadge = adjPct > 0
+            ? '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">+' + adjPct + '% tweak</span>'
+            : (adjPct < 0
+              ? '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-sky-50 text-sky-800 border border-sky-200">' + adjPct + '% tweak</span>'
+              : '<span class="text-[10px] font-medium text-warmMuted">Spot on</span>');
+
+          return (
+            '<tr class="hover:bg-alabaster/70 transition">' +
+              '<td class="py-2.5 px-3 sm:px-4 font-semibold text-espresso">' +
+                '<div>' + escapeHtml(item.name) + '</div>' +
+                '<div class="text-[11px] font-normal text-warmMuted">' + escapeHtml(item.feedback || '') + '</div>' +
+              '</td>' +
+              '<td class="py-2.5 px-3 font-mono text-xs text-warmMuted">' +
+                fmtOrig + ' ' + escapeHtml(item.unit) + ' <span class="text-[11px]">(' + formatMoney(item.totalCost) + ')</span>' +
+              '</td>' +
+              '<td class="py-2.5 px-3">' + feedbackBadge + '</td>' +
+              '<td class="py-2.5 px-3 font-mono text-sm font-bold text-sage bg-sageLight/45">' +
+                fmtScaled + ' ' + escapeHtml(item.unit) +
+              '</td>' +
+              '<td class="py-2.5 px-3 sm:px-4 text-right font-mono text-xs sm:text-sm font-bold text-espresso bg-sageLight/45">' +
+                formatMoney(scaledCost) +
+              '</td>' +
+            '</tr>'
+          );
+        }).join('');
+
+        var presetsHtml = presets.map(function (preset) {
+          var cls = cfg.targetPortions === preset
+            ? 'bg-sage text-white'
+            : 'bg-white border border-warmBorder text-warmMuted hover:text-espresso';
+          return '<button type="button" onclick="updateScaleTarget(\'' + log.id + '\', ' + preset + ')" class="px-2.5 py-1 rounded-lg text-xs font-mono font-semibold transition ' + cls + '">' + preset + '</button>';
+        }).join('');
+
+        return (
+          '<div class="bg-white rounded-2xl border border-warmBorder overflow-hidden card-shadow">' +
+            '<div class="p-5 sm:p-6 border-b border-warmBorder flex flex-col lg:flex-row lg:items-center justify-between gap-4">' +
+              '<div>' +
+                '<div class="flex flex-wrap items-center gap-2 mb-1">' +
+                  '<span class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-espresso text-white">Baseline: ' + log.originalPortions + ' Portions</span>' +
+                  (log.eventDate ? '<span class="text-xs font-mono text-warmMuted">Logged ' + formatFriendlyDate(log.eventDate) + '</span>' : '') +
+                  '<span class="text-xs font-mono text-warmMuted">&bull; Spent ' + formatMoney(origTotalSpend) + ' (' + formatMoney(origTotalSpend / log.originalPortions) + '/portion)</span>' +
+                '</div>' +
+                '<h3 class="font-serif text-xl font-bold text-espresso">' + escapeHtml(log.title) + '</h3>' +
+                (log.notes ? '<p class="text-xs sm:text-sm text-warmMuted mt-1">' + escapeHtml(log.notes) + '</p>' : '') +
+              '</div>' +
+              '<div class="flex items-center gap-2 self-start lg:self-center">' +
+                '<button type="button" onclick="copyScaledShoppingList(\'' + log.id + '\')" class="px-3.5 py-2 rounded-xl bg-terracotta hover:bg-terracottaDark text-white text-xs font-semibold transition shadow-sm flex items-center gap-1.5">' +
+                  '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>' +
+                  'Copy Scaled Shopping List' +
+                '</button>' +
+                '<button type="button" onclick="deleteScaleLog(\'' + log.id + '\')" title="Delete log" class="p-2 rounded-xl text-warmMuted hover:text-red-600 hover:bg-red-50 transition">' +
+                  '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>' +
+                '</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="bg-alabaster px-5 sm:px-6 py-4 border-b border-warmBorder flex flex-col md:flex-row md:items-center justify-between gap-4">' +
+              '<div class="flex flex-wrap items-center gap-3">' +
+                '<label class="text-xs font-bold uppercase tracking-wider text-sage">Scale For Next Event:</label>' +
+                '<div class="flex items-center gap-1.5">' +
+                  '<input type="number" min="1" step="1" value="' + cfg.targetPortions + '" oninput="updateScaleTarget(\'' + log.id + '\', this.value)" class="w-24 px-3 py-1.5 rounded-xl bg-white border-2 border-sage font-mono text-sm font-bold text-espresso focus:outline-none" />' +
+                  '<span class="text-xs font-semibold text-warmMuted">portions</span>' +
+                '</div>' +
+                '<div class="flex items-center gap-1">' + presetsHtml + '</div>' +
+              '</div>' +
+              '<div class="flex flex-wrap items-center gap-4">' +
+                '<label class="inline-flex items-center gap-2 text-xs font-semibold text-espresso cursor-pointer">' +
+                  '<input type="checkbox" ' + (cfg.applyAdjustments ? 'checked' : '') + ' onchange="toggleScaleAdjustment(\'' + log.id + '\', this.checked)" class="rounded accent-sage w-4 h-4" />' +
+                  'Apply post-event tweaks (+10% onions, etc.)' +
+                '</label>' +
+                '<div class="px-3.5 py-1.5 rounded-xl bg-sageLight border border-sage/25 font-mono text-xs font-bold text-sage">' +
+                  'Est. Budget: ' + formatMoney(scaledTotalSpend) + ' (' + formatMoney(scaledTotalSpend / cfg.targetPortions) + '/ea)' +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="overflow-x-auto">' +
+              '<table class="w-full text-left border-collapse text-sm">' +
+                '<thead>' +
+                  '<tr class="bg-white border-b border-warmBorder text-[11px] font-bold uppercase tracking-wider text-warmMuted">' +
+                    '<th class="py-3 px-3 sm:px-4">Purchased Item &amp; Kitchen Feedback</th>' +
+                    '<th class="py-3 px-3">Bought for ' + log.originalPortions + '</th>' +
+                    '<th class="py-3 px-3">Adjustment</th>' +
+                    '<th class="py-3 px-3 text-sage bg-sageLight/45">Buy for ' + cfg.targetPortions + '</th>' +
+                    '<th class="py-3 px-3 sm:px-4 text-right text-sage bg-sageLight/45">Est. Cost</th>' +
+                  '</tr>' +
+                '</thead>' +
+                '<tbody class="divide-y divide-warmBorder">' + rowsHtml + '</tbody>' +
+              '</table>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
+    }
+
+    // -----------------------------------------------------------------------
+    // 10. UTILITIES & INITIALIZATION
+    // -----------------------------------------------------------------------
+    function updateBadges() {
+      document.getElementById('pantryCountBadge').textContent = state.pantry.length;
+      document.getElementById('menuCountBadge').textContent = state.savedRecipes.length;
+      var activeOrdersCount = state.orders.filter(function (o) { return o.status !== 'Delivered'; }).length;
+      document.getElementById('ordersCountBadge').textContent = activeOrdersCount;
+      document.getElementById('scaleLogCountBadge').textContent = state.scaleLogs.length;
+
+      var dockPantry = document.getElementById('dockPantryBadge');
+      var dockOrders = document.getElementById('dockOrdersBadge');
+      if (dockPantry) dockPantry.textContent = state.pantry.length;
+      if (dockOrders) dockOrders.textContent = activeOrdersCount;
+    }
+
+    function formatFriendlyDate(isoDateStr) {
+      if (!isoDateStr) return 'No date';
+      var parts = isoDateStr.split('-');
+      if (parts.length !== 3) return isoDateStr;
+      var d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+      return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderAll() {
+      updateCurrencyPrefixes();
+      updateBadges();
+      renderCalculator();
+      renderPantryTable();
+      renderSavedMenu();
+      renderOrdersSection();
+      renderScaleLogs();
+    }
+
+    function initApp() {
+      if (window._miseInitialized) return;
+      window._miseInitialized = true;
+      loadState();
+      setupCurrencySelectors();
+      renderAll();
+      switchTab(state.activeTab || 'calculator');
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>
