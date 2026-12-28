@@ -1,0 +1,147 @@
+// -----------------------------------------------------------------------
+// 2. CURRENCY FORMATTING
+// -----------------------------------------------------------------------
+var CURRENCIES = {
+  USD: { symbol: '$', code: 'USD' },
+  GMD: { symbol: 'D', code: 'GMD' },
+  GBP: { symbol: '£', code: 'GBP' },
+  EUR: { symbol: '€', code: 'EUR' }
+};
+
+function formatMoney(amount) {
+  var sym = (CURRENCIES[state.currency] && CURRENCIES[state.currency].symbol) || '$';
+  var val = isFinite(amount) ? Number(amount) : 0;
+  return sym + val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+// -----------------------------------------------------------------------
+// 3. DEFAULT DEMO DATA & STATE MANAGEMENT
+// -----------------------------------------------------------------------
+var STORAGE_KEY = 'mise_and_margin_state_v3';
+
+var state = {
+  currency: 'USD',
+  activeTab: 'calculator',
+  pantry: JSON.parse(JSON.stringify(DEFAULT_PANTRY)),
+  savedRecipes: JSON.parse(JSON.stringify(SAMPLE_RECIPES)),
+  currentRecipe: JSON.parse(JSON.stringify(SAMPLE_RECIPES[0])),
+  orders: JSON.parse(JSON.stringify(SAMPLE_ORDERS)),
+  scaleLogs: JSON.parse(JSON.stringify(SAMPLE_SCALE_LOGS))
+};
+
+var ordersViewMode = 'board';
+var orderStatusFilter = 'upcoming';
+var calendarCursorDate = new Date();
+var selectedCalendarDateStr = getRelativeDateStr(3);
+var modalDraftPhotos = [];
+var currentInvoiceOrder = null;
+var scaleTargetsByLogId = {};
+var draftScaleLogRows = [];
+
+// Copies of saved data the app could not read are kept under this prefix.
+var UNREADABLE_PREFIX = 'mise_and_margin_unreadable_';
+var savesPaused = false;
+var lastSaveFailed = false;
+
+function loadState() {
+  var raw = null;
+  try {
+    raw = localStorage.getItem(STORAGE_KEY);
+  } catch (e) {
+    console.warn('Could not open browser storage:', e);
+  }
+  if (!raw) return;
+
+  var parsed = null;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (e) {
+    console.warn('Could not read saved state:', e);
+  }
+
+  if (!parsed || !Array.isArray(parsed.pantry) || !parsed.currentRecipe) {
+    protectUnreadableData(raw);
+    return;
+  }
+
+  state.currency = parsed.currency || 'USD';
+  state.activeTab = parsed.activeTab || 'calculator';
+  state.pantry = parsed.pantry;
+  state.savedRecipes = Array.isArray(parsed.savedRecipes) ? parsed.savedRecipes : JSON.parse(JSON.stringify(SAMPLE_RECIPES));
+  state.currentRecipe = parsed.currentRecipe;
+  state.orders = Array.isArray(parsed.orders) ? parsed.orders : JSON.parse(JSON.stringify(SAMPLE_ORDERS));
+  state.scaleLogs = Array.isArray(parsed.scaleLogs) ? parsed.scaleLogs : JSON.parse(JSON.stringify(SAMPLE_SCALE_LOGS));
+  showKeptDataReminder();
+}
+
+// The app is about to show sample data. Keep the original first, because the
+// next save would replace it. If there is no room for a copy, stop saving.
+function protectUnreadableData(raw) {
+  try {
+    localStorage.setItem(UNREADABLE_PREFIX + Date.now(), raw);
+    showDataWarning('Your saved data could not be opened, so this is sample data. Your original data has been kept. Download a backup and ask for help before adding anything new.');
+  } catch (e) {
+    savesPaused = true;
+    showDataWarning('Your saved data could not be opened, so this is sample data. To protect your original data, nothing you change now will be saved. Download a backup and ask for help.');
+  }
+}
+
+// Keeps reminding her on later visits, until the kept data has been dealt with.
+function showKeptDataReminder() {
+  if (collectUnreadableData().length === 0) return;
+  showDataWarning('Some earlier data on this device could not be opened. It has been kept. Download a backup and ask for help getting it back.', true);
+}
+
+function removeUnreadableCopies() {
+  try {
+    Object.keys(localStorage).forEach(function (key) {
+      if (key.indexOf(UNREADABLE_PREFIX) === 0) localStorage.removeItem(key);
+    });
+  } catch (e) {
+    console.warn('Could not remove unreadable data:', e);
+  }
+}
+
+// Returns true if the data was saved, false if it was not.
+function saveState() {
+  if (savesPaused) {
+    lastSaveFailed = true;
+    return false;
+  }
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {
+    console.warn('Could not persist state:', e);
+    lastSaveFailed = true;
+    showDataWarning(describeSaveFailure(e));
+    return false;
+  }
+  if (lastSaveFailed) {
+    hideDataWarning();
+    showKeptDataReminder();
+  }
+  lastSaveFailed = false;
+  return true;
+}
+
+function resetDemoData() {
+  try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+  savesPaused = false;
+  lastSaveFailed = false;
+  hideDataWarning();
+  state = {
+    currency: 'USD',
+    activeTab: 'calculator',
+    pantry: JSON.parse(JSON.stringify(DEFAULT_PANTRY)),
+    savedRecipes: JSON.parse(JSON.stringify(SAMPLE_RECIPES)),
+    currentRecipe: JSON.parse(JSON.stringify(SAMPLE_RECIPES[0])),
+    orders: JSON.parse(JSON.stringify(SAMPLE_ORDERS)),
+    scaleLogs: JSON.parse(JSON.stringify(SAMPLE_SCALE_LOGS))
+  };
+  scaleTargetsByLogId = {};
+  var errBanner = document.getElementById('globalErrorBanner');
+  if (errBanner) errBanner.classList.add('hidden');
+  renderAll();
+  switchTab('calculator');
+  showToast('Restored default pantry, orders & event logs');
+}
