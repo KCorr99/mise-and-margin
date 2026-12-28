@@ -101,17 +101,30 @@
   <!-- Runtime Error Fallback Banner (hidden unless an unexpected JS error happens) -->
   <div id="globalErrorBanner" class="hidden bg-red-600 text-white px-4 py-2.5 text-xs font-mono flex items-center justify-between">
     <span id="globalErrorText">An unexpected error occurred.</span>
-    <button type="button" onclick="resetDemoData()" class="underline font-bold ml-4">Reset App Data</button>
+    <span class="flex items-center gap-4 ml-4 shrink-0">
+      <button type="button" onclick="downloadBackup()" class="underline font-bold">Download backup</button>
+      <button type="button" onclick="confirmResetAppData()" class="underline">Reset App Data</button>
+    </span>
   </div>
 
   <!-- Top Navigation Header -->
   <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-warmBorder">
+    <!-- Data Warning (stays visible until the problem is fixed) -->
+    <div id="dataWarning" role="alert" class="hidden bg-amber-100 text-amber-950 border-b border-amber-300">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-sm">
+        <span id="dataWarningText"></span>
+        <span class="flex items-center gap-4 shrink-0">
+          <button type="button" onclick="downloadBackup()" class="px-3 py-2 rounded-lg bg-amber-950 text-white text-xs font-semibold">Download backup</button>
+          <button type="button" id="deleteKeptCopyBtn" onclick="confirmDeleteKeptCopy()" class="hidden py-2 text-xs font-semibold underline">Delete old copy</button>
+        </span>
+      </div>
+    </div>
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between py-3 gap-3">
         <!-- Brand Identity -->
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-sage text-white flex items-center justify-center shadow-sm">
+            <div class="w-10 h-10 shrink-0 rounded-xl bg-sage text-white flex items-center justify-center shadow-sm">
               <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v17.25m0 0c-1.472 0-2.882.265-4.185.75M12 20.25c1.472 0 2.882.265 4.185.75M18.75 4.97A48.416 48.416 0 0012 4.5c-2.291 0-4.545.16-6.75.47m13.5 0c1.01.143 2.01.317 3 .52m-3-.52l2.62 10.726c.122.499-.106 1.028-.589 1.202a5.988 5.988 0 01-2.031.352 5.988 5.988 0 01-2.031-.352c-.483-.174-.711-.703-.59-1.202L18.75 4.971zm-16.5.52c.99-.203 1.99-.377 3-.52m0 0l2.62 10.726c.122.499-.106 1.028-.589 1.202a5.989 5.989 0 01-2.031.352 5.989 5.989 0 01-2.031-.352c-.483-.174-.711-.703-.59-1.202L5.25 4.971z" />
               </svg>
@@ -124,6 +137,7 @@
 
           <!-- Currency Picker (Mobile/Tablet) -->
           <div class="flex items-center gap-2 lg:hidden">
+            <button type="button" onclick="downloadBackup()" aria-label="Download backup" class="text-xs font-semibold bg-alabaster border border-warmBorder rounded-lg px-2.5 py-2 text-espresso whitespace-nowrap">Back up</button>
             <select id="currencySelectMobile" aria-label="Currency" class="text-xs font-semibold bg-alabaster border border-warmBorder rounded-lg px-2.5 py-2 text-espresso focus:outline-none focus:border-sage">
               <option value="USD">$ USD</option>
               <option value="GMD">D GMD</option>
@@ -177,6 +191,7 @@
 
         <!-- Desktop Currency Picker -->
         <div class="hidden lg:flex items-center gap-2.5">
+          <button type="button" onclick="downloadBackup()" aria-label="Download backup" class="text-xs font-semibold bg-alabaster border border-warmBorder rounded-xl px-3 py-2 text-espresso hover:bg-warmSurface transition whitespace-nowrap">Back up</button>
           <div class="flex items-center gap-1.5 bg-alabaster border border-warmBorder rounded-xl px-3 py-1.5">
             <span class="text-xs text-warmMuted font-medium">Currency</span>
             <select id="currencySelectDesktop" aria-label="Currency" class="text-xs font-bold bg-transparent text-espresso focus:outline-none cursor-pointer">
@@ -1321,36 +1336,180 @@
     var scaleTargetsByLogId = {};
     var draftScaleLogRows = [];
 
+    // Copies of saved data the app could not read are kept under this prefix.
+    var UNREADABLE_PREFIX = 'mise_and_margin_unreadable_';
+    var savesPaused = false;
+    var lastSaveFailed = false;
+
     function loadState() {
+      var raw = null;
       try {
-        var raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          var parsed = JSON.parse(raw);
-          if (parsed && Array.isArray(parsed.pantry) && parsed.currentRecipe) {
-            state.currency = parsed.currency || 'USD';
-            state.activeTab = parsed.activeTab || 'calculator';
-            state.pantry = parsed.pantry;
-            state.savedRecipes = Array.isArray(parsed.savedRecipes) ? parsed.savedRecipes : JSON.parse(JSON.stringify(SAMPLE_RECIPES));
-            state.currentRecipe = parsed.currentRecipe;
-            state.orders = Array.isArray(parsed.orders) ? parsed.orders : JSON.parse(JSON.stringify(SAMPLE_ORDERS));
-            state.scaleLogs = Array.isArray(parsed.scaleLogs) ? parsed.scaleLogs : JSON.parse(JSON.stringify(SAMPLE_SCALE_LOGS));
-          }
-        }
+        raw = localStorage.getItem(STORAGE_KEY);
       } catch (e) {
-        console.warn('Could not load saved state:', e);
+        console.warn('Could not open browser storage:', e);
+      }
+      if (!raw) return;
+
+      var parsed = null;
+      try {
+        parsed = JSON.parse(raw);
+      } catch (e) {
+        console.warn('Could not read saved state:', e);
+      }
+
+      if (!parsed || !Array.isArray(parsed.pantry) || !parsed.currentRecipe) {
+        protectUnreadableData(raw);
+        return;
+      }
+
+      state.currency = parsed.currency || 'USD';
+      state.activeTab = parsed.activeTab || 'calculator';
+      state.pantry = parsed.pantry;
+      state.savedRecipes = Array.isArray(parsed.savedRecipes) ? parsed.savedRecipes : JSON.parse(JSON.stringify(SAMPLE_RECIPES));
+      state.currentRecipe = parsed.currentRecipe;
+      state.orders = Array.isArray(parsed.orders) ? parsed.orders : JSON.parse(JSON.stringify(SAMPLE_ORDERS));
+      state.scaleLogs = Array.isArray(parsed.scaleLogs) ? parsed.scaleLogs : JSON.parse(JSON.stringify(SAMPLE_SCALE_LOGS));
+      showKeptDataReminder();
+    }
+
+    // The app is about to show sample data. Keep the original first, because the
+    // next save would replace it. If there is no room for a copy, stop saving.
+    function protectUnreadableData(raw) {
+      try {
+        localStorage.setItem(UNREADABLE_PREFIX + Date.now(), raw);
+        showDataWarning('Your saved data could not be opened, so this is sample data. Your original data has been kept. Download a backup and ask for help before adding anything new.');
+      } catch (e) {
+        savesPaused = true;
+        showDataWarning('Your saved data could not be opened, so this is sample data. To protect your original data, nothing you change now will be saved. Download a backup and ask for help.');
       }
     }
 
+    // Keeps reminding her on later visits, until the kept data has been dealt with.
+    function showKeptDataReminder() {
+      if (collectUnreadableData().length === 0) return;
+      showDataWarning('Some earlier data on this device could not be opened. It has been kept. Download a backup and ask for help getting it back.', true);
+    }
+
+    function removeUnreadableCopies() {
+      try {
+        Object.keys(localStorage).forEach(function (key) {
+          if (key.indexOf(UNREADABLE_PREFIX) === 0) localStorage.removeItem(key);
+        });
+      } catch (e) {
+        console.warn('Could not remove unreadable data:', e);
+      }
+    }
+
+    // Returns true if the data was saved, false if it was not.
     function saveState() {
+      if (savesPaused) {
+        lastSaveFailed = true;
+        return false;
+      }
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (e) {
         console.warn('Could not persist state:', e);
+        lastSaveFailed = true;
+        showDataWarning(describeSaveFailure(e));
+        return false;
       }
+      if (lastSaveFailed) {
+        hideDataWarning();
+        showKeptDataReminder();
+      }
+      lastSaveFailed = false;
+      return true;
+    }
+
+    // Chooses the message shown when a save fails.
+    function describeSaveFailure(error) {
+      var storageFull = error && (error.name === 'QuotaExceededError' || error.name === 'NS_ERROR_DOM_QUOTA_REACHED');
+      if (storageFull) {
+        return 'Storage is full, so your latest changes are NOT saved. Download a backup first. Then edit older orders and remove their photos to free up space.';
+      }
+      return 'Your latest changes are NOT saved. Download a backup now, before you close this page.';
+    }
+
+    function showDataWarning(message, canDeleteKeptCopy) {
+      document.getElementById('dataWarningText').textContent = message;
+      document.getElementById('deleteKeptCopyBtn').classList.toggle('hidden', !canDeleteKeptCopy);
+      document.getElementById('dataWarning').classList.remove('hidden');
+    }
+
+    function hideDataWarning() {
+      document.getElementById('dataWarning').classList.add('hidden');
+    }
+
+    // Use instead of showToast after saveState(), so a failed save never looks like a success.
+    function showSavedToast(msg) {
+      if (!lastSaveFailed) showToast(msg);
+    }
+
+    function collectUnreadableData() {
+      var found = [];
+      try {
+        for (var i = 0; i < localStorage.length; i++) {
+          var key = localStorage.key(i);
+          if (key.indexOf(UNREADABLE_PREFIX) === 0) found.push(localStorage.getItem(key));
+        }
+        if (savesPaused) found.push(localStorage.getItem(STORAGE_KEY));
+      } catch (e) {
+        console.warn('Could not check for unreadable data:', e);
+      }
+      return found;
+    }
+
+    function downloadBackup() {
+      try {
+        var now = new Date();
+        var pad = function (n) { return String(n).padStart(2, '0'); };
+        var stamp = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()) +
+          '-' + pad(now.getHours()) + pad(now.getMinutes());
+        var backup = {
+          app: 'Mise & Margin',
+          backupVersion: 1,
+          createdAt: now.toISOString(),
+          site: location.host,
+          state: state,
+          unreadableData: collectUnreadableData()
+        };
+        var url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' }));
+        var link = document.createElement('a');
+        link.href = url;
+        link.download = 'mise-and-margin-backup-' + stamp + '.json';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+        showToast('Check your downloads for the backup file.');
+      } catch (e) {
+        console.warn('Could not create backup:', e);
+        showToast('Backup failed. Keep this page open and try again.');
+      }
+    }
+
+    // Clears the reminder once the old data is recovered. Current data is not touched.
+    function confirmDeleteKeptCopy() {
+      var ok = confirm('Delete the old copy?\n\nOnly do this if you have got your old data back or no longer need it. Your current recipes, pantry, orders and event logs will stay. This cannot be undone.');
+      if (!ok) return;
+      removeUnreadableCopies();
+      hideDataWarning();
+      showKeptDataReminder();
+    }
+
+    function confirmResetAppData() {
+      var ok = confirm('Erase everything on this device?\n\nThis deletes all your recipes, pantry items, orders and event logs, and puts the sample data back. It cannot be undone. Download a backup first.');
+      if (!ok) return;
+      removeUnreadableCopies();
+      resetDemoData();
     }
 
     function resetDemoData() {
       try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+      savesPaused = false;
+      lastSaveFailed = false;
+      hideDataWarning();
       state = {
         currency: 'USD',
         activeTab: 'calculator',
@@ -1774,7 +1933,7 @@
       }
       saveState();
       updateBadges();
-      showToast('Saved "' + recCopy.name + '" to Menu');
+      showSavedToast('Saved "' + recCopy.name + '" to Menu');
     }
 
     // -----------------------------------------------------------------------
@@ -1876,7 +2035,7 @@
       saveState();
       updateBadges();
       renderPantryTable();
-      showToast('Added "' + name + '" to Ingredient Pantry');
+      showSavedToast('Added "' + name + '" to Ingredient Pantry');
     }
 
     function deletePantryItem(id) {
@@ -1888,7 +2047,7 @@
       saveState();
       updateBadges();
       renderPantryTable();
-      showToast('Removed ingredient from pantry');
+      showSavedToast('Removed ingredient from pantry');
     }
 
     function openQuickAddIngredientModal() {
@@ -1928,7 +2087,7 @@
 
       addRecipeRow(newId);
       updateBadges();
-      showToast('Added "' + name + '" & inserted into recipe');
+      showSavedToast('Added "' + name + '" & inserted into recipe');
     }
 
     // -----------------------------------------------------------------------
@@ -2003,7 +2162,7 @@
       saveState();
       updateBadges();
       renderSavedMenu();
-      showToast('Removed product from Saved Menu');
+      showSavedToast('Removed product from Saved Menu');
     }
 
     // -----------------------------------------------------------------------
@@ -2253,7 +2412,7 @@
       saveState();
       updateBadges();
       renderOrdersSection();
-      showToast('Order marked "' + newStatus + '"');
+      showSavedToast('Order marked "' + newStatus + '"');
     }
 
     function deleteOrder(orderId) {
@@ -2261,7 +2420,7 @@
       saveState();
       updateBadges();
       renderOrdersSection();
-      showToast('Order removed');
+      showSavedToast('Order removed');
     }
 
     function changeCalendarMonth(delta) {
@@ -2818,7 +2977,7 @@
       updateBadges();
       closeOrderModal();
       renderOrdersSection();
-      showToast(existingId ? 'Updated client order' : 'New order booked!');
+      showSavedToast(existingId ? 'Updated client order' : 'New order booked!');
     }
 
     function openInvoiceModal(orderId) {
@@ -3063,7 +3222,7 @@
       saveState();
       updateBadges();
       renderScaleLogs();
-      showToast('Logged "' + title + '" (' + originalPortions + ' portions)');
+      showSavedToast('Logged "' + title + '" (' + originalPortions + ' portions)');
     }
 
     function updateScaleTarget(logId, targetPortions) {
@@ -3088,7 +3247,7 @@
       saveState();
       updateBadges();
       renderScaleLogs();
-      showToast('Deleted event scale log');
+      showSavedToast('Deleted event scale log');
     }
 
     function copyScaledShoppingList(logId) {
