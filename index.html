@@ -149,13 +149,6 @@
 
         <!-- Primary Navigation Tabs -->
         <nav class="flex items-center gap-1.5 bg-alabaster p-1 rounded-xl border border-warmBorder overflow-x-auto">
-          <button type="button" onclick="switchTab('calculator')" id="tab-calculator" class="nav-tab flex items-center gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all whitespace-nowrap bg-white text-espresso shadow-sm border border-warmBorder/80">
-            <svg class="w-4 h-4 text-sage" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
-            </svg>
-            Recipe Costing
-          </button>
-
           <button type="button" onclick="switchTab('pantry')" id="tab-pantry" class="nav-tab flex items-center gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium text-warmMuted hover:text-espresso transition-all whitespace-nowrap">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
@@ -172,12 +165,11 @@
             <span id="menuCountBadge" class="text-xs font-mono bg-warmSurface text-espresso px-1.5 py-0.5 rounded-md">2</span>
           </button>
 
-          <button type="button" onclick="switchTab('orders')" id="tab-orders" class="nav-tab flex items-center gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium text-warmMuted hover:text-espresso transition-all whitespace-nowrap">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          <button type="button" onclick="switchTab('calculator')" id="tab-calculator" class="nav-tab flex items-center gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all whitespace-nowrap bg-white text-espresso shadow-sm border border-warmBorder/80">
+            <svg class="w-4 h-4 text-sage" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
             </svg>
-            Orders &amp; Calendar
-            <span id="ordersCountBadge" class="text-xs font-mono bg-terracotta/15 text-terracotta px-1.5 py-0.5 rounded-md font-bold">2</span>
+            Recipe Costing
           </button>
 
           <button type="button" onclick="switchTab('scaleLog')" id="tab-scaleLog" class="nav-tab flex items-center gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium text-warmMuted hover:text-espresso transition-all whitespace-nowrap">
@@ -186,6 +178,14 @@
             </svg>
             Event Scale Log
             <span id="scaleLogCountBadge" class="text-xs font-mono bg-warmSurface text-espresso px-1.5 py-0.5 rounded-md">1</span>
+          </button>
+
+          <button type="button" onclick="switchTab('orders')" id="tab-orders" class="nav-tab flex items-center gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium text-warmMuted hover:text-espresso transition-all whitespace-nowrap">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+            Orders &amp; Calendar
+            <span id="ordersCountBadge" class="text-xs font-mono bg-terracotta/15 text-terracotta px-1.5 py-0.5 rounded-md font-bold">2</span>
           </button>
         </nav>
 
@@ -711,10 +711,6 @@
   <!-- ===================================================================== -->
   <div class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-warmBorder shadow-[0_-4px_20px_rgba(35,27,21,0.06)]">
     <div class="max-w-4xl mx-auto px-2 py-2 grid grid-cols-5 gap-1">
-      <button type="button" id="dock-calculator" onclick="switchTab('calculator')" class="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2 px-2 rounded-xl text-[11px] sm:text-xs font-semibold text-sage bg-sageLight/70 transition">
-        <span>🧮</span>
-        <span>Costing</span>
-      </button>
       <button type="button" id="dock-pantry" onclick="switchTab('pantry')" class="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2 px-2 rounded-xl text-[11px] sm:text-xs font-medium text-warmMuted hover:text-espresso transition">
         <span>📦</span>
         <span>Pantry (<span id="dockPantryBadge">10</span>)</span>
@@ -723,13 +719,17 @@
         <span>📖</span>
         <span>Menu</span>
       </button>
-      <button type="button" id="dock-orders" onclick="switchTab('orders')" class="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2 px-2 rounded-xl text-[11px] sm:text-xs font-medium text-warmMuted hover:text-espresso transition">
-        <span>📅</span>
-        <span>Orders (<span id="dockOrdersBadge">2</span>)</span>
+      <button type="button" id="dock-calculator" onclick="switchTab('calculator')" class="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2 px-2 rounded-xl text-[11px] sm:text-xs font-semibold text-sage bg-sageLight/70 transition">
+        <span>🧮</span>
+        <span>Costing</span>
       </button>
       <button type="button" id="dock-scaleLog" onclick="switchTab('scaleLog')" class="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2 px-2 rounded-xl text-[11px] sm:text-xs font-medium text-warmMuted hover:text-espresso transition">
         <span>⚖️</span>
         <span>Scale Log</span>
+      </button>
+      <button type="button" id="dock-orders" onclick="switchTab('orders')" class="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2 px-2 rounded-xl text-[11px] sm:text-xs font-medium text-warmMuted hover:text-espresso transition">
+        <span>📅</span>
+        <span>Orders (<span id="dockOrdersBadge">2</span>)</span>
       </button>
     </div>
   </div>
