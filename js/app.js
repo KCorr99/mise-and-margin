@@ -20,7 +20,7 @@ function showToast(msg, onUndo) {
 }
 
 // -----------------------------------------------------------------------
-// 4. NAVIGATION & CURRENCY SYNC
+// 4. NAVIGATION
 // -----------------------------------------------------------------------
 function switchTab(tabName) {
 	state.activeTab = tabName;
@@ -80,33 +80,6 @@ function switchTab(tabName) {
 	saveState();
 }
 
-function setupCurrencySelectors() {
-	var mobileSel = document.getElementById('currencySelectMobile');
-	var desktopSel = document.getElementById('currencySelectDesktop');
-	if (mobileSel) mobileSel.value = state.currency;
-	if (desktopSel) desktopSel.value = state.currency;
-
-	var onChange = function (e) {
-		state.currency = e.target.value;
-		if (mobileSel) mobileSel.value = state.currency;
-		if (desktopSel) desktopSel.value = state.currency;
-		saveState();
-		renderAll();
-	};
-
-	if (mobileSel) mobileSel.addEventListener('change', onChange);
-	if (desktopSel) desktopSel.addEventListener('change', onChange);
-}
-
-function updateCurrencyPrefixes() {
-	var sym =
-		(CURRENCIES[state.currency] && CURRENCIES[state.currency].symbol) || '$';
-	var els = document.querySelectorAll('.currency-symbol-prefix');
-	for (var i = 0; i < els.length; i++) {
-		els[i].textContent = sym;
-	}
-}
-
 // -----------------------------------------------------------------------
 // 10. UTILITIES & INITIALIZATION
 // -----------------------------------------------------------------------
@@ -150,7 +123,6 @@ function escapeHtml(str) {
 }
 
 function renderAll() {
-	updateCurrencyPrefixes();
 	updateBadges();
 	renderCalculator();
 	renderPantryTable();
@@ -163,7 +135,6 @@ function initApp() {
 	if (window._miseInitialized) return;
 	window._miseInitialized = true;
 	loadState();
-	setupCurrencySelectors();
 	renderAll();
 	switchTab(state.activeTab || 'calculator');
 }

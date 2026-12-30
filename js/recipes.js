@@ -133,27 +133,27 @@ function renderRecipeRows() {
     return (
       '<div class="group bg-alabaster/70 hover:bg-alabaster border border-warmBorder rounded-xl p-3 transition">' +
         '<div class="grid grid-cols-12 gap-2.5 items-center">' +
-          '<div class="col-span-12 sm:col-span-5">' +
+          '<div class="order-1 sm:order-none col-span-10 sm:col-span-5">' +
             '<label class="block sm:hidden text-[10px] font-bold uppercase text-warmMuted mb-1">Ingredient</label>' +
             '<select onchange="updateRecipeRow(\'' + row.id + '\', \'ingredientId\', this.value)" class="w-full px-3 py-2 rounded-lg bg-white border border-warmBorder text-xs sm:text-sm font-medium text-espresso focus:outline-none focus:border-terracotta">' +
               optionsHtml +
             '</select>' +
           '</div>' +
-          '<div class="col-span-5 sm:col-span-2">' +
+          '<div class="order-3 sm:order-none col-span-4 sm:col-span-2">' +
             '<label class="block sm:hidden text-[10px] font-bold uppercase text-warmMuted mb-1">Quantity</label>' +
             '<input type="number" min="0" step="any" value="' + row.qty + '" oninput="updateRecipeRow(\'' + row.id + '\', \'qty\', this.value)" class="w-full px-2.5 py-2 rounded-lg bg-white border border-warmBorder text-xs sm:text-sm font-mono font-semibold text-espresso focus:outline-none focus:border-terracotta" />' +
           '</div>' +
-          '<div class="col-span-4 sm:col-span-2">' +
+          '<div class="order-3 sm:order-none col-span-4 sm:col-span-2">' +
             '<label class="block sm:hidden text-[10px] font-bold uppercase text-warmMuted mb-1">Unit</label>' +
             '<select onchange="updateRecipeRow(\'' + row.id + '\', \'unit\', this.value)" class="w-full px-2 py-2 rounded-lg bg-white border border-warmBorder text-xs sm:text-sm font-mono font-medium text-espresso focus:outline-none focus:border-terracotta">' +
               unitOptions +
             '</select>' +
           '</div>' +
-          '<div class="col-span-2 sm:col-span-2 text-right">' +
+          '<div class="order-3 sm:order-none col-span-4 sm:col-span-2 text-right">' +
             '<div id="line-cost-' + row.id + '" class="font-mono text-sm font-bold text-espresso">' + formatMoney(row.lineCost) + '</div>' +
             '<div id="line-note-' + row.id + '" class="text-[10px] font-mono text-warmMuted">' + noteText + '</div>' +
           '</div>' +
-          '<div class="col-span-1 text-right">' +
+          '<div class="order-2 sm:order-none col-span-2 sm:col-span-1 self-end sm:self-auto pb-1 sm:pb-0 text-right">' +
             '<button type="button" onclick="removeRecipeRow(\'' + row.id + '\')" title="Remove ingredient" class="p-1.5 rounded-lg text-warmMuted hover:text-red-600 hover:bg-red-50 transition">' +
               '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>' +
             '</button>' +
@@ -302,7 +302,7 @@ function makeBlankRecipe() {
       { id: 'row-' + Date.now(), ingredientId: state.pantry[0].id, qty: 100, unit: 'g' }
     ] : [],
     includeExtras: false,
-    extras: { packaging: 2.00, labor: 5.00, overheadPct: 5 },
+    extras: { packaging: 0, labor: 0, overheadPct: 5 },
     pricingMode: 'multiplier',
     multiplier: 2.5,
     marginPct: 60

@@ -1,17 +1,12 @@
 // -----------------------------------------------------------------------
 // 2. CURRENCY FORMATTING
 // -----------------------------------------------------------------------
-var CURRENCIES = {
-  USD: { symbol: '$', code: 'USD' },
-  GMD: { symbol: 'D', code: 'GMD' },
-  GBP: { symbol: '£', code: 'GBP' },
-  EUR: { symbol: '€', code: 'EUR' }
-};
+// The app only uses Gambian dalasi (GMD).
+var CURRENCY_SYMBOL = 'D';
 
 function formatMoney(amount) {
-  var sym = (CURRENCIES[state.currency] && CURRENCIES[state.currency].symbol) || '$';
   var val = isFinite(amount) ? Number(amount) : 0;
-  return sym + val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return CURRENCY_SYMBOL + val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 // -----------------------------------------------------------------------
@@ -20,7 +15,8 @@ function formatMoney(amount) {
 var STORAGE_KEY = 'mise_and_margin_state_v3';
 
 var state = {
-  currency: 'USD',
+  currency: 'GMD',
+  previousCurrency: '', // what the old currency picker said, if it was not GMD
   activeTab: 'calculator',
   pantry: JSON.parse(JSON.stringify(DEFAULT_PANTRY)),
   savedRecipes: JSON.parse(JSON.stringify(SAMPLE_RECIPES)),
@@ -66,7 +62,10 @@ function loadState() {
     return;
   }
 
-  state.currency = parsed.currency || 'USD';
+  // Older saves may say USD, GBP or EUR. The app is always in GMD now, so remember
+  // the old choice: it is the only clue to what the older numbers mean.
+  var savedCurrency = parsed.currency || 'USD';
+  state.previousCurrency = savedCurrency === 'GMD' ? (parsed.previousCurrency || '') : savedCurrency;
   state.activeTab = parsed.activeTab || 'calculator';
   state.pantry = parsed.pantry;
   state.savedRecipes = Array.isArray(parsed.savedRecipes) ? parsed.savedRecipes : JSON.parse(JSON.stringify(SAMPLE_RECIPES));
@@ -74,7 +73,33 @@ function loadState() {
   state.orders = Array.isArray(parsed.orders) ? parsed.orders : JSON.parse(JSON.stringify(SAMPLE_ORDERS));
   state.scaleLogs = Array.isArray(parsed.scaleLogs) ? parsed.scaleLogs : JSON.parse(JSON.stringify(SAMPLE_SCALE_LOGS));
   state.recentlyDeleted = Array.isArray(parsed.recentlyDeleted) ? parsed.recentlyDeleted : [];
+  // Only saves from before the app was GMD-only are missing this field.
+  if (parsed.previousCurrency === undefined) clearOldBlankExtras();
   showKeptDataReminder();
+  if (savedCurrency !== 'GMD') askToCheckPrices();
+}
+
+// Blank recipes used to start with 2 for packaging and 5 for labor. Clear those
+// from an unsaved recipe that is not using them, so it matches a new blank one.
+function clearOldBlankExtras() {
+  var recipe = state.currentRecipe;
+  var isSaved = state.savedRecipes.some(function (r) { return r.id === recipe.id; });
+  if (isSaved || recipe.includeExtras || !recipe.extras) return;
+  if (recipe.extras.packaging === 2 && recipe.extras.labor === 5) {
+    recipe.extras.packaging = 0;
+    recipe.extras.labor = 0;
+  }
+}
+
+// Shown once, when data saved under another currency is first opened. The numbers are not converted.
+function askToCheckPrices() {
+  askFirst({
+    title: 'Prices are now in dalasi (D)',
+    message: 'Your numbers have not been changed or converted. If you entered any in another currency, or kept the sample prices, they are now too low.\n\nPlease check your pantry prices, packaging and labor costs, orders and event logs.',
+    confirmLabel: 'Check pantry prices',
+    cancelLabel: 'Close',
+    onConfirm: function () { switchTab('pantry'); }
+  });
 }
 
 // The app is about to show sample data. Keep the original first, because the
@@ -135,7 +160,8 @@ function resetDemoData() {
   lastSaveFailed = false;
   hideDataWarning();
   state = {
-    currency: 'USD',
+    currency: 'GMD',
+    previousCurrency: '',
     activeTab: 'calculator',
     pantry: JSON.parse(JSON.stringify(DEFAULT_PANTRY)),
     savedRecipes: JSON.parse(JSON.stringify(SAMPLE_RECIPES)),

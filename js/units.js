@@ -71,17 +71,17 @@ function calculateIngredientLineCost(ingredient, usedQty, usedUnit) {
   return { cost: 0, note: 'Unit mismatch', isCrossUnit: true };
 }
 
-function getNormalizedUnitDisplay(ingredient, symbol) {
+function getNormalizedUnitDisplay(ingredient) {
   var meta = UNIT_META[ingredient.packUnit];
-  if (!meta || ingredient.packQty <= 0) return symbol + '0.00';
+  if (!meta || ingredient.packQty <= 0) return CURRENCY_SYMBOL + '0.00';
   var baseUnits = ingredient.packQty * meta.toBase;
   var costPerBase = ingredient.packPrice / baseUnits;
 
   if (meta.family === 'weight') {
-    return symbol + (costPerBase * 100).toFixed(2) + ' / 100g';
+    return CURRENCY_SYMBOL + (costPerBase * 100).toFixed(2) + ' / 100g';
   }
   if (meta.family === 'volume') {
-    return symbol + (costPerBase * 100).toFixed(2) + ' / 100ml';
+    return CURRENCY_SYMBOL + (costPerBase * 100).toFixed(2) + ' / 100ml';
   }
-  return symbol + costPerBase.toFixed(2) + ' / pc';
+  return CURRENCY_SYMBOL + costPerBase.toFixed(2) + ' / pc';
 }
