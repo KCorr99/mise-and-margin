@@ -124,9 +124,9 @@ function deletePantryItem(id) {
   var recipeNames = findRecipesUsing(id);
   var warning = '';
   if (recipeNames.length === 1) {
-    warning = '1 recipe uses it: ' + recipeNames[0] + '. Its cost will be too low until you restore it.';
+    warning = '1 recipe uses it: ' + recipeNames[0] + '. Its cost will be incomplete until you restore it.';
   } else if (recipeNames.length > 1) {
-    warning = recipeNames.length + ' recipes use it: ' + recipeNames.join(', ') + '. Their costs will be too low until you restore it.';
+    warning = recipeNames.length + ' recipes use it: ' + recipeNames.join(', ') + '. Their costs will be incomplete until you restore it.';
   }
   askToDelete('pantry', id, warning);
 }

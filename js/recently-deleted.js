@@ -91,7 +91,7 @@ function describeAffectedRecipes(entries) {
     });
   });
   if (names.length === 0) return '';
-  return '\n\nRecipes still using a deleted ingredient: ' + names.join(', ') + '. Their costs will stay too low until you choose another ingredient in them.';
+  return '\n\nRecipes still using a deleted ingredient: ' + names.join(', ') + '. Their costs will stay incomplete until you choose another ingredient in them.';
 }
 
 // "reason" is optional and replaces the usual message.
