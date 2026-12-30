@@ -1,8 +1,11 @@
+function isStorageFullError(error) {
+  return !!error && (error.name === 'QuotaExceededError' || error.name === 'NS_ERROR_DOM_QUOTA_REACHED');
+}
+
 // Chooses the message shown when a save fails.
 function describeSaveFailure(error) {
-  var storageFull = error && (error.name === 'QuotaExceededError' || error.name === 'NS_ERROR_DOM_QUOTA_REACHED');
-  if (storageFull) {
-    return 'Storage is full, so your latest changes are NOT saved. Download a backup first. Then edit older orders and remove their photos to free up space.';
+  if (isStorageFullError(error)) {
+    return 'Storage is full, so your latest changes are NOT saved. Download a backup first. Then empty Recently deleted, or remove photos from older orders, to free up space.';
   }
   return 'Your latest changes are NOT saved. Download a backup now, before you close this page.';
 }
@@ -18,8 +21,8 @@ function hideDataWarning() {
 }
 
 // Use instead of showToast after saveState(), so a failed save never looks like a success.
-function showSavedToast(msg) {
-  if (!lastSaveFailed) showToast(msg);
+function showSavedToast(msg, onUndo) {
+  if (!lastSaveFailed) showToast(msg, onUndo);
 }
 
 function collectUnreadableData() {
@@ -34,6 +37,12 @@ function collectUnreadableData() {
     console.warn('Could not check for unreadable data:', e);
   }
   return found;
+}
+
+// An open popup covers the toast, so the result is shown inside the popup too.
+function showBackupResult(msg) {
+  showToast(msg);
+  document.getElementById('guardBackupResult').textContent = msg;
 }
 
 function downloadBackup() {
@@ -58,25 +67,39 @@ function downloadBackup() {
     link.click();
     link.remove();
     setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
-    showToast('Check your downloads for the backup file.');
+    showBackupResult('Check your downloads for the backup file.');
   } catch (e) {
     console.warn('Could not create backup:', e);
-    showToast('Backup failed. Keep this page open and try again.');
+    showBackupResult('Backup failed. Keep this page open and try again.');
   }
 }
 
 // Clears the reminder once the old data is recovered. Current data is not touched.
 function confirmDeleteKeptCopy() {
-  var ok = confirm('Delete the old copy?\n\nOnly do this if you have got your old data back or no longer need it. Your current recipes, pantry, orders and event logs will stay. This cannot be undone.');
-  if (!ok) return;
-  removeUnreadableCopies();
-  hideDataWarning();
-  showKeptDataReminder();
+  askFirst({
+    title: 'Delete the old copy?',
+    message: 'Only do this if you have got your old data back or no longer need it. Your current recipes, pantry, orders and event logs will stay.',
+    confirmLabel: 'Delete old copy',
+    permanent: true,
+    offerBackup: true,
+    onConfirm: function () {
+      removeUnreadableCopies();
+      hideDataWarning();
+      showKeptDataReminder();
+    }
+  });
 }
 
 function confirmResetAppData() {
-  var ok = confirm('Erase everything on this device?\n\nThis deletes all your recipes, pantry items, orders and event logs, and puts the sample data back. It cannot be undone. Download a backup first.');
-  if (!ok) return;
-  removeUnreadableCopies();
-  resetDemoData();
+  askFirst({
+    title: 'Erase everything on this device?',
+    message: 'This deletes all your recipes, pantry items, orders and event logs, and everything in Recently deleted. The sample data is put back. Download a backup first.',
+    confirmLabel: 'Erase everything',
+    permanent: true,
+    offerBackup: true,
+    onConfirm: function () {
+      removeUnreadableCopies();
+      resetDemoData();
+    }
+  });
 }

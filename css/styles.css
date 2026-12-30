@@ -44,6 +44,10 @@ input[type=number] {
   box-shadow: 0 1px 3px rgba(35, 27, 21, 0.04), 0 6px 20px rgba(35, 27, 21, 0.03);
 }
 
+#guardDialog::backdrop {
+  background: rgba(35, 27, 21, 0.55);
+}
+
 @media print {
   body * {
     visibility: hidden;

@@ -100,16 +100,37 @@ function handleAddPantryItem(e) {
   showSavedToast('Added "' + name + '" to Ingredient Pantry');
 }
 
+// Returns the names of the recipes that use this ingredient, for the delete warning.
+// Includes the recipe open in Costing if it has unsaved changes.
+function findRecipesUsing(ingredientId) {
+  function usesIt(recipe) {
+    return (recipe.items || []).some(function (row) { return row.ingredientId === ingredientId; });
+  }
+
+  var found = state.savedRecipes.filter(usesIt);
+  var names = found.map(function (r) { return r.name; });
+
+  var current = state.currentRecipe;
+  var alreadyNamed = found.some(function (r) { return r.id === current.id; });
+  if (!alreadyNamed && hasUnsavedCosting() && usesIt(current)) {
+    names.push((current.name.trim() || 'Unnamed Menu Item') + ' (open in Costing)');
+  }
+  return names;
+}
+
 function deletePantryItem(id) {
   if (state.pantry.length <= 1) {
     showToast('Keep at least one ingredient in your pantry');
     return;
   }
-  state.pantry = state.pantry.filter(function (p) { return p.id !== id; });
-  saveState();
-  updateBadges();
-  renderPantryTable();
-  showSavedToast('Removed ingredient from pantry');
+  var recipeNames = findRecipesUsing(id);
+  var warning = '';
+  if (recipeNames.length === 1) {
+    warning = '1 recipe uses it: ' + recipeNames[0] + '. Its cost will be too low until you restore it.';
+  } else if (recipeNames.length > 1) {
+    warning = recipeNames.length + ' recipes use it: ' + recipeNames.join(', ') + '. Their costs will be too low until you restore it.';
+  }
+  askToDelete('pantry', id, warning);
 }
 
 function openQuickAddIngredientModal() {

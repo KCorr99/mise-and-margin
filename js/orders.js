@@ -249,11 +249,7 @@ function quickUpdateOrderStatus(orderId, newStatus) {
 }
 
 function deleteOrder(orderId) {
-  state.orders = state.orders.filter(function (o) { return o.id !== orderId; });
-  saveState();
-  updateBadges();
-  renderOrdersSection();
-  showSavedToast('Order removed');
+  askToDelete('order', orderId);
 }
 
 function changeCalendarMonth(delta) {
