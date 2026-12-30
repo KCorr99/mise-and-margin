@@ -122,10 +122,11 @@
   </header>
 
   <!-- Toast Notification Banner -->
-  <div id="toast" class="fixed bottom-24 right-5 z-50 transform translate-y-20 opacity-0 pointer-events-none transition-all duration-300">
+  <div id="toast" role="status" class="fixed bottom-24 right-5 z-50 max-w-[min(28rem,calc(100vw-2.5rem))] transform translate-y-20 opacity-0 pointer-events-none transition-all duration-300">
     <div class="bg-espresso text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-sm font-medium border border-white/10">
-      <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-      <span id="toastMessage">Saved to menu</span>
+      <span class="w-2 h-2 shrink-0 rounded-full bg-emerald-400"></span>
+      <span id="toastMessage" class="min-w-0 break-words">Saved to menu</span>
+      <button type="button" id="toastUndoBtn" class="hidden shrink-0 -my-1 px-3 py-2 rounded-lg bg-white/15 hover:bg-white/25 font-bold">Undo</button>
     </div>
   </div>
 
@@ -467,7 +468,7 @@
           <h2 class="font-serif text-2xl font-bold text-espresso mt-0.5">Saved Menu &amp; Price List</h2>
           <p class="text-xs sm:text-sm text-warmMuted mt-1">Your costed cakes, pastries, and dishes ready to quote or load back into the calculator.</p>
         </div>
-        <button type="button" onclick="createNewBlankRecipe(); switchTab('calculator');" class="px-4 py-2.5 rounded-xl bg-terracotta hover:bg-terracottaDark text-white text-xs sm:text-sm font-semibold transition shadow-sm self-start sm:self-center">
+        <button type="button" onclick="createNewBlankRecipe()" class="px-4 py-2.5 rounded-xl bg-terracotta hover:bg-terracottaDark text-white text-xs sm:text-sm font-semibold transition shadow-sm self-start sm:self-center">
           + Price New Product
         </button>
       </div>
@@ -618,6 +619,11 @@
       <!-- Saved Scale Logs List -->
       <div id="scaleLogsListContainer" class="space-y-6"></div>
     </section>
+
+    <!-- Shown at the bottom of every section -->
+    <div class="mt-8 text-center">
+      <button type="button" onclick="openRecentlyDeleted()" class="px-4 py-3 text-xs font-semibold text-warmMuted hover:text-espresso underline">Recently deleted (<span id="recentlyDeletedCount">0</span>)</button>
+    </div>
 
   </main>
 
@@ -963,12 +969,44 @@
     </div>
   </div>
 
+  <!-- ===================================================================== -->
+  <!-- RECENTLY DELETED                                                      -->
+  <!-- ===================================================================== -->
+  <div id="recentlyDeletedModal" role="dialog" aria-modal="true" aria-labelledby="recentlyDeletedTitle" onclick="if (event.target === this) closeRecentlyDeleted()" onkeydown="if (event.key === 'Escape') closeRecentlyDeleted()" class="fixed inset-0 z-40 hidden items-center justify-center bg-espresso/55 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl border border-warmBorder max-w-lg w-full max-h-[85vh] flex flex-col shadow-2xl">
+      <div class="flex items-center justify-between border-b border-warmBorder px-6 py-4">
+        <h3 id="recentlyDeletedTitle" class="font-serif text-lg font-bold text-espresso">Recently deleted</h3>
+        <button type="button" id="recentlyDeletedCloseBtn" onclick="closeRecentlyDeleted()" aria-label="Close" class="px-2 py-1 text-warmMuted hover:text-espresso text-lg font-bold">&times;</button>
+      </div>
+      <div id="recentlyDeletedList" class="px-6 py-2 overflow-y-auto divide-y divide-warmBorder"></div>
+      <button type="button" id="emptyRecentlyDeletedBtn" onclick="askToEmptyRecentlyDeleted()" class="hidden border-t border-warmBorder px-6 py-3.5 text-xs font-semibold text-red-700 hover:bg-red-50 rounded-b-2xl transition">Empty Recently deleted</button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- "ARE YOU SURE?" POPUP (opened by askFirst in js/guard.js)             -->
+  <!-- ===================================================================== -->
+  <dialog id="guardDialog" aria-labelledby="guardTitle" aria-describedby="guardMessage" onclick="if (event.target === this) answerGuard(false)" class="m-auto p-0 w-[calc(100%-2rem)] max-w-md rounded-2xl border border-warmBorder bg-white shadow-2xl">
+    <div class="p-6 space-y-4">
+      <h3 id="guardTitle" class="font-serif text-lg font-bold text-espresso break-words"></h3>
+      <p id="guardMessage" class="text-sm text-warmMuted whitespace-pre-line break-words"></p>
+      <button type="button" id="guardBackupBtn" onclick="downloadBackup()" class="hidden w-full px-4 py-3 rounded-xl border border-warmBorder bg-alabaster text-sm font-semibold text-espresso hover:bg-warmSurface transition">Download backup</button>
+      <p id="guardBackupResult" role="status" class="text-sm font-semibold text-espresso empty:hidden"></p>
+      <div class="flex gap-2">
+        <button type="button" id="guardCancelBtn" onclick="answerGuard(false)" class="flex-1 px-4 py-3 rounded-xl border border-warmBorder text-sm font-semibold text-espresso hover:bg-warmSurface transition">Cancel</button>
+        <button type="button" id="guardConfirmBtn" onclick="answerGuard(true)" class="flex-1 px-4 py-3 rounded-xl bg-espresso text-white text-sm font-semibold hover:opacity-90 transition">Delete</button>
+      </div>
+    </div>
+  </dialog>
+
   <!-- App code. These files share global names, so keep this order: app.js starts the app and goes last. -->
   <script src="js/errors.js"></script>
   <script src="js/units.js"></script>
   <script src="js/sample-data.js"></script>
   <script src="js/state.js"></script>
+  <script src="js/guard.js"></script>
   <script src="js/backup.js"></script>
+  <script src="js/recently-deleted.js"></script>
   <script src="js/recipes.js"></script>
   <script src="js/pantry.js"></script>
   <script src="js/orders.js"></script>

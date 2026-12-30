@@ -292,8 +292,8 @@ function updatePricingValue(val) {
   updateSummaryPanelOnly();
 }
 
-function createNewBlankRecipe() {
-  state.currentRecipe = {
+function makeBlankRecipe() {
+  return {
     id: 'rec-' + Date.now(),
     name: 'Untitled Catering Item',
     category: 'Cakes & Tortes',
@@ -307,14 +307,54 @@ function createNewBlankRecipe() {
     multiplier: 2.5,
     marginPct: 60
   };
-  saveState();
-  renderCalculator();
-  showToast('Started a fresh recipe cost sheet');
+}
+
+function createNewBlankRecipe() {
+  askBeforeReplacingCosting(function () {
+    state.currentRecipe = makeBlankRecipe();
+    saveState();
+    switchTab('calculator');
+    showToast('Started a fresh recipe cost sheet');
+  });
+}
+
+// Turns a recipe into text for comparing, without the ids, which are always different.
+function recipeContents(recipe) {
+  return JSON.stringify(recipe, function (key, value) {
+    return key === 'id' ? undefined : value;
+  });
+}
+
+// True if Costing holds work that is not in the Saved Menu.
+function hasUnsavedCosting() {
+  var current = recipeContents(state.currentRecipe);
+  var saved = state.savedRecipes.find(function (r) { return r.id === state.currentRecipe.id; });
+  return current !== recipeContents(saved || makeBlankRecipe());
+}
+
+// Runs replaceIt straight away if nothing would be lost, otherwise asks first.
+function askBeforeReplacingCosting(replaceIt) {
+  if (!hasUnsavedCosting()) {
+    replaceIt();
+    return;
+  }
+  var name = state.currentRecipe.name.trim() || 'Unnamed Menu Item';
+  askFirst({
+    title: 'Replace what is in Costing?',
+    message: '"' + name + '" has changes that are not saved to your menu. They will be lost.',
+    confirmLabel: 'Discard changes',
+    cancelLabel: 'Keep editing',
+    permanent: true,
+    onConfirm: replaceIt
+  });
 }
 
 function saveCurrentRecipeToMenu() {
+  if (!state.currentRecipe.name.trim()) {
+    state.currentRecipe.name = 'Unnamed Menu Item';
+    renderCalculator();
+  }
   var recCopy = JSON.parse(JSON.stringify(state.currentRecipe));
-  if (!recCopy.name.trim()) recCopy.name = 'Unnamed Menu Item';
   var existingIdx = state.savedRecipes.findIndex(function (r) { return r.id === recCopy.id; });
   if (existingIdx >= 0) {
     state.savedRecipes[existingIdx] = recCopy;
@@ -387,16 +427,14 @@ function renderSavedMenu() {
 function loadRecipeIntoCalculator(recipeId) {
   var found = state.savedRecipes.find(function (r) { return r.id === recipeId; });
   if (!found) return;
-  state.currentRecipe = JSON.parse(JSON.stringify(found));
-  saveState();
-  switchTab('calculator');
-  showToast('Loaded "' + found.name + '"');
+  askBeforeReplacingCosting(function () {
+    state.currentRecipe = JSON.parse(JSON.stringify(found));
+    saveState();
+    switchTab('calculator');
+    showToast('Loaded "' + found.name + '"');
+  });
 }
 
 function deleteSavedRecipe(recipeId) {
-  state.savedRecipes = state.savedRecipes.filter(function (r) { return r.id !== recipeId; });
-  saveState();
-  updateBadges();
-  renderSavedMenu();
-  showSavedToast('Removed product from Saved Menu');
+  askToDelete('recipe', recipeId);
 }

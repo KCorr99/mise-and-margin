@@ -26,7 +26,8 @@ var state = {
   savedRecipes: JSON.parse(JSON.stringify(SAMPLE_RECIPES)),
   currentRecipe: JSON.parse(JSON.stringify(SAMPLE_RECIPES[0])),
   orders: JSON.parse(JSON.stringify(SAMPLE_ORDERS)),
-  scaleLogs: JSON.parse(JSON.stringify(SAMPLE_SCALE_LOGS))
+  scaleLogs: JSON.parse(JSON.stringify(SAMPLE_SCALE_LOGS)),
+  recentlyDeleted: []
 };
 
 var ordersViewMode = 'board';
@@ -42,6 +43,7 @@ var draftScaleLogRows = [];
 var UNREADABLE_PREFIX = 'mise_and_margin_unreadable_';
 var savesPaused = false;
 var lastSaveFailed = false;
+var storageIsFull = false;
 
 function loadState() {
   var raw = null;
@@ -71,6 +73,7 @@ function loadState() {
   state.currentRecipe = parsed.currentRecipe;
   state.orders = Array.isArray(parsed.orders) ? parsed.orders : JSON.parse(JSON.stringify(SAMPLE_ORDERS));
   state.scaleLogs = Array.isArray(parsed.scaleLogs) ? parsed.scaleLogs : JSON.parse(JSON.stringify(SAMPLE_SCALE_LOGS));
+  state.recentlyDeleted = Array.isArray(parsed.recentlyDeleted) ? parsed.recentlyDeleted : [];
   showKeptDataReminder();
 }
 
@@ -113,6 +116,7 @@ function saveState() {
   } catch (e) {
     console.warn('Could not persist state:', e);
     lastSaveFailed = true;
+    storageIsFull = isStorageFullError(e);
     showDataWarning(describeSaveFailure(e));
     return false;
   }
@@ -121,6 +125,7 @@ function saveState() {
     showKeptDataReminder();
   }
   lastSaveFailed = false;
+  storageIsFull = false;
   return true;
 }
 
@@ -136,7 +141,8 @@ function resetDemoData() {
     savedRecipes: JSON.parse(JSON.stringify(SAMPLE_RECIPES)),
     currentRecipe: JSON.parse(JSON.stringify(SAMPLE_RECIPES[0])),
     orders: JSON.parse(JSON.stringify(SAMPLE_ORDERS)),
-    scaleLogs: JSON.parse(JSON.stringify(SAMPLE_SCALE_LOGS))
+    scaleLogs: JSON.parse(JSON.stringify(SAMPLE_SCALE_LOGS)),
+    recentlyDeleted: []
   };
   scaleTargetsByLogId = {};
   var errBanner = document.getElementById('globalErrorBanner');

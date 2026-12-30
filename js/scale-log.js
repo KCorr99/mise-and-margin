@@ -159,11 +159,7 @@ function toggleScaleAdjustment(logId, checked) {
 }
 
 function deleteScaleLog(logId) {
-  state.scaleLogs = state.scaleLogs.filter(function (l) { return l.id !== logId; });
-  saveState();
-  updateBadges();
-  renderScaleLogs();
-  showSavedToast('Deleted event scale log');
+  askToDelete('scaleLog', logId);
 }
 
 function copyScaledShoppingList(logId) {
