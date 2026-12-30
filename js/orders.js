@@ -674,8 +674,8 @@ function openOrderModal(editOrderId) {
     document.getElementById('orderFulfillment').value = 'Pickup';
     document.getElementById('orderMapsLocation').value = '';
     document.getElementById('orderAddress').value = '';
-    document.getElementById('orderTotalPrice').value = '100';
-    document.getElementById('orderDepositPaid').value = '50';
+    document.getElementById('orderTotalPrice').value = '';
+    document.getElementById('orderDepositPaid').value = '';
     document.getElementById('orderGeneralNotes').value = '';
   }
 

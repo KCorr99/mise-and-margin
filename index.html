@@ -50,15 +50,9 @@
             </div>
           </div>
 
-          <!-- Currency Picker (Mobile/Tablet) -->
+          <!-- Back up (Mobile/Tablet) -->
           <div class="flex items-center gap-2 lg:hidden">
             <button type="button" onclick="downloadBackup()" aria-label="Download backup" class="text-xs font-semibold bg-alabaster border border-warmBorder rounded-lg px-2.5 py-2 text-espresso whitespace-nowrap">Back up</button>
-            <select id="currencySelectMobile" aria-label="Currency" class="text-xs font-semibold bg-alabaster border border-warmBorder rounded-lg px-2.5 py-2 text-espresso focus:outline-none focus:border-sage">
-              <option value="USD">$ USD</option>
-              <option value="GMD">D GMD</option>
-              <option value="GBP">£ GBP</option>
-              <option value="EUR">€ EUR</option>
-            </select>
           </div>
         </div>
 
@@ -104,18 +98,9 @@
           </button>
         </nav>
 
-        <!-- Desktop Currency Picker -->
+        <!-- Back up (Desktop) -->
         <div class="hidden lg:flex items-center gap-2.5">
           <button type="button" onclick="downloadBackup()" aria-label="Download backup" class="text-xs font-semibold bg-alabaster border border-warmBorder rounded-xl px-3 py-2 text-espresso hover:bg-warmSurface transition whitespace-nowrap">Back up</button>
-          <div class="flex items-center gap-1.5 bg-alabaster border border-warmBorder rounded-xl px-3 py-1.5">
-            <span class="text-xs text-warmMuted font-medium">Currency</span>
-            <select id="currencySelectDesktop" aria-label="Currency" class="text-xs font-bold bg-transparent text-espresso focus:outline-none cursor-pointer">
-              <option value="USD">$ USD</option>
-              <option value="GMD">D GMD</option>
-              <option value="GBP">£ GBP</option>
-              <option value="EUR">€ EUR</option>
-            </select>
-          </div>
         </div>
       </div>
     </div>
@@ -247,7 +232,7 @@
               <div>
                 <label class="block text-xs font-semibold text-warmMuted mb-1.5">Packaging / Box / Board</label>
                 <div class="relative">
-                  <span class="currency-symbol-prefix absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-mono font-bold text-warmMuted">$</span>
+                  <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-mono font-bold text-warmMuted">D</span>
                   <input type="number" id="packagingCostInput" min="0" step="0.1" oninput="updateExtraCost('packaging', this.value)" class="w-full pl-8 pr-3 py-2 rounded-xl bg-alabaster border border-warmBorder text-sm font-mono font-semibold text-espresso focus:bg-white focus:outline-none focus:border-terracotta" />
                 </div>
               </div>
@@ -255,7 +240,7 @@
               <div>
                 <label class="block text-xs font-semibold text-warmMuted mb-1.5">Prep &amp; Decorating Labor</label>
                 <div class="relative">
-                  <span class="currency-symbol-prefix absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-mono font-bold text-warmMuted">$</span>
+                  <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-mono font-bold text-warmMuted">D</span>
                   <input type="number" id="laborCostInput" min="0" step="0.5" oninput="updateExtraCost('labor', this.value)" class="w-full pl-8 pr-3 py-2 rounded-xl bg-alabaster border border-warmBorder text-sm font-mono font-semibold text-espresso focus:bg-white focus:outline-none focus:border-terracotta" />
                 </div>
               </div>
@@ -283,15 +268,15 @@
             <div class="space-y-2.5 text-sm">
               <div class="flex items-center justify-between text-warmMuted">
                 <span>Ingredients Total</span>
-                <span id="summaryIngredientsCost" class="font-mono font-semibold text-espresso">$0.00</span>
+                <span id="summaryIngredientsCost" class="font-mono font-semibold text-espresso">D0.00</span>
               </div>
               <div id="summaryExtrasRow" class="flex items-center justify-between text-warmMuted">
                 <span>Packaging, Labor &amp; Overhead</span>
-                <span id="summaryExtrasCost" class="font-mono font-semibold text-espresso">$0.00</span>
+                <span id="summaryExtrasCost" class="font-mono font-semibold text-espresso">D0.00</span>
               </div>
               <div class="pt-2.5 border-t border-warmBorder flex items-center justify-between font-bold text-espresso text-base">
                 <span>Total Base Cost</span>
-                <span id="summaryTotalBaseCost" class="font-mono text-lg">$0.00</span>
+                <span id="summaryTotalBaseCost" class="font-mono text-lg">D0.00</span>
               </div>
             </div>
 
@@ -355,18 +340,18 @@
                   <div class="text-xs font-bold uppercase tracking-wider text-sage">Suggested Selling Price</div>
                   <div class="text-[11px] text-sage/80">Whole batch / product</div>
                 </div>
-                <div id="summarySellingPrice" class="font-serif text-3xl font-bold text-sage">$0.00</div>
+                <div id="summarySellingPrice" class="font-serif text-3xl font-bold text-sage">D0.00</div>
               </div>
 
               <div class="pt-2.5 border-t border-sage/15 grid grid-cols-2 gap-3">
                 <div class="bg-white/80 rounded-xl p-2.5">
                   <div class="text-[11px] text-warmMuted font-medium">Price / Serving</div>
-                  <div id="summaryPricePerServing" class="font-mono text-base font-bold text-espresso mt-0.5">$0.00</div>
-                  <div id="summaryCostPerServing" class="text-[10px] font-mono text-warmMuted">Cost: $0.00</div>
+                  <div id="summaryPricePerServing" class="font-mono text-base font-bold text-espresso mt-0.5">D0.00</div>
+                  <div id="summaryCostPerServing" class="text-[10px] font-mono text-warmMuted">Cost: D0.00</div>
                 </div>
                 <div class="bg-white/80 rounded-xl p-2.5">
                   <div class="text-[11px] text-warmMuted font-medium">Net Profit</div>
-                  <div id="summaryNetProfit" class="font-mono text-base font-bold text-sage mt-0.5">+$0.00</div>
+                  <div id="summaryNetProfit" class="font-mono text-base font-bold text-sage mt-0.5">+D0.00</div>
                   <div id="summaryMarginBadge" class="text-[10px] font-mono text-sage font-semibold">66.7% margin</div>
                 </div>
               </div>
@@ -425,8 +410,8 @@
             <div class="sm:col-span-2">
               <label class="block text-xs font-semibold text-warmMuted mb-1">Bulk Price</label>
               <div class="relative">
-                <span class="currency-symbol-prefix absolute left-3 top-1/2 -translate-y-1/2 text-xs font-mono font-bold text-warmMuted">$</span>
-                <input type="number" id="newIngPrice" required min="0" step="0.01" placeholder="12.50" class="w-full pl-7 pr-2.5 py-2 rounded-xl bg-white border border-warmBorder text-sm font-mono font-semibold text-espresso focus:outline-none focus:border-terracotta" />
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-mono font-bold text-warmMuted">D</span>
+                <input type="number" id="newIngPrice" required min="0" step="0.01" placeholder="850" class="w-full pl-7 pr-2.5 py-2 rounded-xl bg-white border border-warmBorder text-sm font-mono font-semibold text-espresso focus:outline-none focus:border-terracotta" />
               </div>
             </div>
             <div class="sm:col-span-2">
@@ -688,7 +673,7 @@
           </div>
           <div>
             <label class="block text-xs font-semibold text-warmMuted mb-1">Pack Price *</label>
-            <input type="number" id="modalIngPrice" required min="0" step="0.01" placeholder="9.50" class="w-full px-3 py-2 rounded-xl bg-alabaster border border-warmBorder text-sm font-mono font-semibold text-espresso focus:outline-none focus:border-terracotta" />
+            <input type="number" id="modalIngPrice" required min="0" step="0.01" placeholder="650" class="w-full px-3 py-2 rounded-xl bg-alabaster border border-warmBorder text-sm font-mono font-semibold text-espresso focus:outline-none focus:border-terracotta" />
           </div>
         </div>
         <div class="flex justify-end gap-2 pt-2">
@@ -907,23 +892,23 @@
           <div class="sm:col-span-4">
             <label class="block text-xs font-semibold text-warmMuted mb-1">Total Order Price *</label>
             <div class="relative">
-              <span class="currency-symbol-prefix absolute left-3 top-1/2 -translate-y-1/2 text-xs font-mono font-bold text-warmMuted">$</span>
-              <input type="number" id="orderTotalPrice" required min="0" step="0.01" value="120" oninput="updateOrderModalBalance()" class="w-full pl-7 pr-3 py-2 rounded-xl bg-alabaster border border-warmBorder text-sm font-mono font-bold text-espresso focus:outline-none focus:border-sage" />
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-mono font-bold text-warmMuted">D</span>
+              <input type="number" id="orderTotalPrice" required min="0" step="0.01" oninput="updateOrderModalBalance()" class="w-full pl-7 pr-3 py-2 rounded-xl bg-alabaster border border-warmBorder text-sm font-mono font-bold text-espresso focus:outline-none focus:border-sage" />
             </div>
           </div>
 
           <div class="sm:col-span-4">
             <label class="block text-xs font-semibold text-warmMuted mb-1">Deposit Paid</label>
             <div class="relative">
-              <span class="currency-symbol-prefix absolute left-3 top-1/2 -translate-y-1/2 text-xs font-mono font-bold text-warmMuted">$</span>
-              <input type="number" id="orderDepositPaid" min="0" step="0.01" value="60" oninput="updateOrderModalBalance()" class="w-full pl-7 pr-3 py-2 rounded-xl bg-alabaster border border-warmBorder text-sm font-mono font-bold text-sage focus:outline-none focus:border-sage" />
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-mono font-bold text-warmMuted">D</span>
+              <input type="number" id="orderDepositPaid" min="0" step="0.01" oninput="updateOrderModalBalance()" class="w-full pl-7 pr-3 py-2 rounded-xl bg-alabaster border border-warmBorder text-sm font-mono font-bold text-sage focus:outline-none focus:border-sage" />
             </div>
           </div>
 
           <div class="sm:col-span-4">
             <label class="block text-xs font-semibold text-warmMuted mb-1">Balance Due</label>
             <div id="orderModalBalanceDisplay" class="px-3 py-2 rounded-xl bg-sageLight border border-sage/20 font-mono text-sm font-bold text-sage">
-              $60.00
+              D0.00
             </div>
           </div>
 

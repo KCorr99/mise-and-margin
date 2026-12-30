@@ -1,14 +1,14 @@
 var DEFAULT_PANTRY = [
-  { id: 'ing-cocoa', name: 'Cocoa Powder (Dutch-Process)', packQty: 1, packUnit: 'kg', packPrice: 18.00 },
-  { id: 'ing-flour', name: 'All-Purpose Flour', packQty: 5, packUnit: 'kg', packPrice: 8.50 },
-  { id: 'ing-sugar', name: 'Granulated White Sugar', packQty: 2, packUnit: 'kg', packPrice: 4.20 },
-  { id: 'ing-butter', name: 'Unsalted Butter', packQty: 1, packUnit: 'lb', packPrice: 5.50 },
-  { id: 'ing-milk', name: 'Whole Milk', packQty: 1, packUnit: 'L', packPrice: 2.10 },
-  { id: 'ing-eggs', name: 'Large Eggs', packQty: 30, packUnit: 'pcs', packPrice: 7.50 },
-  { id: 'ing-vanilla', name: 'Pure Vanilla Extract', packQty: 250, packUnit: 'ml', packPrice: 16.00 },
-  { id: 'ing-choc', name: 'Dark Couverture Chocolate (70%)', packQty: 2.5, packUnit: 'kg', packPrice: 34.00 },
-  { id: 'ing-cream', name: 'Heavy Whipping Cream', packQty: 1, packUnit: 'L', packPrice: 6.20 },
-  { id: 'ing-bp', name: 'Baking Powder', packQty: 500, packUnit: 'g', packPrice: 4.80 }
+  { id: 'ing-cocoa', name: 'Cocoa Powder (Dutch-Process)', packQty: 1, packUnit: 'kg', packPrice: 1250 },
+  { id: 'ing-flour', name: 'All-Purpose Flour', packQty: 5, packUnit: 'kg', packPrice: 600 },
+  { id: 'ing-sugar', name: 'Granulated White Sugar', packQty: 2, packUnit: 'kg', packPrice: 290 },
+  { id: 'ing-butter', name: 'Unsalted Butter', packQty: 1, packUnit: 'lb', packPrice: 390 },
+  { id: 'ing-milk', name: 'Whole Milk', packQty: 1, packUnit: 'L', packPrice: 150 },
+  { id: 'ing-eggs', name: 'Large Eggs', packQty: 30, packUnit: 'pcs', packPrice: 530 },
+  { id: 'ing-vanilla', name: 'Pure Vanilla Extract', packQty: 250, packUnit: 'ml', packPrice: 1100 },
+  { id: 'ing-choc', name: 'Dark Couverture Chocolate (70%)', packQty: 2.5, packUnit: 'kg', packPrice: 2400 },
+  { id: 'ing-cream', name: 'Heavy Whipping Cream', packQty: 1, packUnit: 'L', packPrice: 430 },
+  { id: 'ing-bp', name: 'Baking Powder', packQty: 500, packUnit: 'g', packPrice: 340 }
 ];
 
 var SAMPLE_RECIPES = [
@@ -30,7 +30,7 @@ var SAMPLE_RECIPES = [
       { id: 'row-10', ingredientId: 'ing-bp', qty: 10, unit: 'g' }
     ],
     includeExtras: true,
-    extras: { packaging: 2.50, labor: 10.00, overheadPct: 5 },
+    extras: { packaging: 180, labor: 700, overheadPct: 5 },
     pricingMode: 'multiplier',
     multiplier: 2.8,
     marginPct: 64
@@ -50,7 +50,7 @@ var SAMPLE_RECIPES = [
       { id: 'v-7', ingredientId: 'ing-bp', qty: 12, unit: 'g' }
     ],
     includeExtras: true,
-    extras: { packaging: 3.20, labor: 8.00, overheadPct: 5 },
+    extras: { packaging: 220, labor: 560, overheadPct: 5 },
     pricingMode: 'multiplier',
     multiplier: 3.0,
     marginPct: 67
@@ -96,8 +96,8 @@ var SAMPLE_ORDERS = [
     fulfillment: 'Delivery',
     mapsLocation: '13.4385, -16.7192',
     address: 'Kerr Serign, off Bertil Harding Highway, blue gate after pharmacy',
-    totalPrice: 165.00,
-    depositPaid: 100.00,
+    totalPrice: 11550,
+    depositPaid: 7000,
     notes: 'Deliver 1 hour before reception; gold acrylic topper provided by client.'
   },
   {
@@ -120,8 +120,8 @@ var SAMPLE_ORDERS = [
     fulfillment: 'Delivery',
     mapsLocation: '13.4452, -16.7248',
     address: 'Senegambia Strip, Kololi — 2nd floor conference suite',
-    totalPrice: 420.00,
-    depositPaid: 420.00,
+    totalPrice: 29400,
+    depositPaid: 29400,
     notes: 'Include 2 chafing dishes, sterno fuel, serving spoons, and biodegradable plates.'
   }
 ];
@@ -134,12 +134,12 @@ var SAMPLE_SCALE_LOGS = [
     eventDate: getRelativeDateStr(-14),
     notes: 'First large wedding reception batch! Overall portions were spot-on with ~5 trays left over. Caramelized onions cooked down more than expected, so +10% onions is ideal next time.',
     items: [
-      { id: 'sc-1', name: 'Chicken Pieces (Thighs & Drumsticks)', qty: 45, unit: 'kg', totalCost: 180.00, feedback: 'Just right (~5 portions left)', adjustPct: 0 },
-      { id: 'sc-2', name: 'Vermicelli Noodles', qty: 20, unit: 'kg', totalCost: 48.00, feedback: 'Perfect yield', adjustPct: 0 },
-      { id: 'sc-3', name: 'Red & Yellow Onions (for onion sauce)', qty: 25, unit: 'kg', totalCost: 30.00, feedback: 'Slightly low — add +10% next time', adjustPct: 10 },
-      { id: 'sc-4', name: 'Vegetable Cooking Oil', qty: 10, unit: 'L', totalCost: 22.00, feedback: '1.5L remained — can trim -10%', adjustPct: -10 },
-      { id: 'sc-5', name: 'All-Purpose Seasoning, Stock & Spices', qty: 3, unit: 'kg', totalCost: 18.00, feedback: 'Spot on', adjustPct: 0 },
-      { id: 'sc-6', name: 'Foil Takeaway Trays & Lids', qty: 200, unit: 'pcs', totalCost: 36.00, feedback: 'Buy +5% buffer for damaged lids', adjustPct: 5 }
+      { id: 'sc-1', name: 'Chicken Pieces (Thighs & Drumsticks)', qty: 45, unit: 'kg', totalCost: 12600, feedback: 'Just right (~5 portions left)', adjustPct: 0 },
+      { id: 'sc-2', name: 'Vermicelli Noodles', qty: 20, unit: 'kg', totalCost: 3350, feedback: 'Perfect yield', adjustPct: 0 },
+      { id: 'sc-3', name: 'Red & Yellow Onions (for onion sauce)', qty: 25, unit: 'kg', totalCost: 2100, feedback: 'Slightly low — add +10% next time', adjustPct: 10 },
+      { id: 'sc-4', name: 'Vegetable Cooking Oil', qty: 10, unit: 'L', totalCost: 1550, feedback: '1.5L remained — can trim -10%', adjustPct: -10 },
+      { id: 'sc-5', name: 'All-Purpose Seasoning, Stock & Spices', qty: 3, unit: 'kg', totalCost: 1250, feedback: 'Spot on', adjustPct: 0 },
+      { id: 'sc-6', name: 'Foil Takeaway Trays & Lids', qty: 200, unit: 'pcs', totalCost: 2500, feedback: 'Buy +5% buffer for damaged lids', adjustPct: 5 }
     ]
   }
 ];

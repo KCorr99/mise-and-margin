@@ -4,7 +4,6 @@
 function renderPantryTable() {
   var tbody = document.getElementById('pantryTableBody');
   var query = (document.getElementById('pantrySearchInput').value || '').toLowerCase().trim();
-  var sym = (CURRENCIES[state.currency] && CURRENCIES[state.currency].symbol) || '$';
 
   var filtered = state.pantry.filter(function (item) {
     return item.name.toLowerCase().indexOf(query) !== -1 || item.packUnit.toLowerCase().indexOf(query) !== -1;
@@ -37,12 +36,12 @@ function renderPantryTable() {
         '</td>' +
         '<td class="py-3 px-3">' +
           '<div class="relative inline-block">' +
-            '<span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-mono font-bold text-warmMuted">' + sym + '</span>' +
+            '<span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-mono font-bold text-warmMuted">' + CURRENCY_SYMBOL + '</span>' +
             '<input type="number" min="0" step="0.01" value="' + item.packPrice + '" oninput="updatePantryItem(\'' + item.id + '\', \'packPrice\', this.value)" class="w-28 pl-6 pr-2.5 py-1.5 rounded-lg bg-alabaster border border-warmBorder font-mono font-semibold text-espresso focus:bg-white focus:outline-none focus:border-terracotta" />' +
           '</div>' +
         '</td>' +
         '<td id="norm-cost-' + item.id + '" class="py-3 px-4 font-mono text-xs text-sage font-semibold">' +
-          getNormalizedUnitDisplay(item, sym) +
+          getNormalizedUnitDisplay(item) +
         '</td>' +
         '<td class="py-3 px-4 text-right">' +
           '<button type="button" onclick="deletePantryItem(\'' + item.id + '\')" title="Delete ingredient" class="p-1.5 rounded-lg text-warmMuted hover:text-red-600 hover:bg-red-50 transition">' +
@@ -65,10 +64,9 @@ function updatePantryItem(id, field, value) {
     item[field] = value;
   }
 
-  var sym = (CURRENCIES[state.currency] && CURRENCIES[state.currency].symbol) || '$';
   var normCell = document.getElementById('norm-cost-' + id);
   if (normCell) {
-    normCell.textContent = getNormalizedUnitDisplay(item, sym);
+    normCell.textContent = getNormalizedUnitDisplay(item);
   }
   saveState();
 }
