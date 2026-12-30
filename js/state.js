@@ -21,6 +21,7 @@ var state = {
   pantry: JSON.parse(JSON.stringify(DEFAULT_PANTRY)),
   savedRecipes: JSON.parse(JSON.stringify(SAMPLE_RECIPES)),
   currentRecipe: JSON.parse(JSON.stringify(SAMPLE_RECIPES[0])),
+  blankRecipe: null, // how the last blank recipe looked when it was started
   orders: JSON.parse(JSON.stringify(SAMPLE_ORDERS)),
   scaleLogs: JSON.parse(JSON.stringify(SAMPLE_SCALE_LOGS)),
   recentlyDeleted: []
@@ -75,6 +76,7 @@ function loadState() {
   state.recentlyDeleted = Array.isArray(parsed.recentlyDeleted) ? parsed.recentlyDeleted : [];
   // Only saves from before the app was GMD-only are missing this field.
   if (parsed.previousCurrency === undefined) clearOldBlankExtras();
+  state.blankRecipe = parsed.blankRecipe === undefined ? makeOldBlankRecipe() : parsed.blankRecipe;
   showKeptDataReminder();
   if (savedCurrency !== 'GMD') askToCheckPrices();
 }
@@ -89,6 +91,16 @@ function clearOldBlankExtras() {
     recipe.extras.packaging = 0;
     recipe.extras.labor = 0;
   }
+}
+
+// Older saves do not say how a blank recipe started. It was always 100 g of the first ingredient.
+function makeOldBlankRecipe() {
+  var recipe = makeBlankRecipe();
+  recipe.items.forEach(function (row) {
+    row.qty = 100;
+    row.unit = 'g';
+  });
+  return recipe;
 }
 
 // Shown once, when data saved under another currency is first opened. The numbers are not converted.
@@ -166,6 +178,7 @@ function resetDemoData() {
     pantry: JSON.parse(JSON.stringify(DEFAULT_PANTRY)),
     savedRecipes: JSON.parse(JSON.stringify(SAMPLE_RECIPES)),
     currentRecipe: JSON.parse(JSON.stringify(SAMPLE_RECIPES[0])),
+    blankRecipe: null,
     orders: JSON.parse(JSON.stringify(SAMPLE_ORDERS)),
     scaleLogs: JSON.parse(JSON.stringify(SAMPLE_SCALE_LOGS)),
     recentlyDeleted: []

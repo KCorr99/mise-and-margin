@@ -29,9 +29,15 @@ function inferDensityGPerMl(ingredientName) {
   return 1.0;
 }
 
+// "problem" says why a cost could not be worked out: 'missing' (the ingredient is not in
+// the pantry) or 'units' (the units cannot be converted). It is '' when the cost is known,
+// so a cost of 0 with no problem really does cost nothing.
 function calculateIngredientLineCost(ingredient, usedQty, usedUnit) {
-  if (!ingredient || !usedQty || usedQty <= 0) {
-    return { cost: 0, note: '', isCrossUnit: false };
+  if (!usedQty || usedQty <= 0) {
+    return { cost: 0, note: '', isCrossUnit: false, problem: '' };
+  }
+  if (!ingredient) {
+    return { cost: 0, note: '', isCrossUnit: false, problem: 'missing' };
   }
 
   var buyMeta = UNIT_META[ingredient.packUnit] || UNIT_META.g;
@@ -43,7 +49,8 @@ function calculateIngredientLineCost(ingredient, usedQty, usedUnit) {
     return {
       cost: usedInBase * pricePerPackBase,
       note: '',
-      isCrossUnit: false
+      isCrossUnit: false,
+      problem: ''
     };
   }
 
@@ -54,7 +61,8 @@ function calculateIngredientLineCost(ingredient, usedQty, usedUnit) {
     return {
       cost: equivalentGrams * pricePerPackBase,
       note: '≈ ' + equivalentGrams.toFixed(0) + 'g',
-      isCrossUnit: true
+      isCrossUnit: true,
+      problem: ''
     };
   }
 
@@ -64,11 +72,27 @@ function calculateIngredientLineCost(ingredient, usedQty, usedUnit) {
     return {
       cost: equivalentMl * pricePerPackBase,
       note: '≈ ' + equivalentMl.toFixed(0) + 'ml',
-      isCrossUnit: true
+      isCrossUnit: true,
+      problem: ''
     };
   }
 
-  return { cost: 0, note: 'Unit mismatch', isCrossUnit: true };
+  return { cost: 0, note: '', isCrossUnit: true, problem: 'units' };
+}
+
+function isSoldByPiece(ingredient) {
+  var meta = UNIT_META[ingredient.packUnit];
+  return !!meta && meta.family === 'count';
+}
+
+// The unit a recipe row should use after she switches it to another ingredient.
+// earlierUnit is what the row used before it became pcs, if that is known.
+function chooseUnitAfterSwitch(ingredient, currentUnit, earlierUnit) {
+  if (isSoldByPiece(ingredient)) return 'pcs';
+  // Without an earlier unit, keep pcs. The row then says "Cost unknown" and asks her to
+  // choose, because a guess such as 3 kg or 3 g would look like a real cost.
+  if (currentUnit === 'pcs') return earlierUnit || 'pcs';
+  return currentUnit;
 }
 
 function getNormalizedUnitDisplay(ingredient) {

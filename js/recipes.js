@@ -3,10 +3,12 @@
 // -----------------------------------------------------------------------
 function computeRecipeFinancials(recipe) {
   var ingredientsTotal = 0;
+  var unknownCount = 0;
   var lineDetails = (recipe.items || []).map(function (row) {
     var ing = state.pantry.find(function (p) { return p.id === row.ingredientId; });
     var calc = calculateIngredientLineCost(ing, row.qty, row.unit);
     ingredientsTotal += calc.cost;
+    if (calc.problem) unknownCount++;
     return {
       id: row.id,
       ingredientId: row.ingredientId,
@@ -15,7 +17,8 @@ function computeRecipeFinancials(recipe) {
       ingredient: ing,
       lineCost: calc.cost,
       note: calc.note,
-      isCrossUnit: calc.isCrossUnit
+      isCrossUnit: calc.isCrossUnit,
+      problem: calc.problem
     };
   });
 
@@ -45,6 +48,7 @@ function computeRecipeFinancials(recipe) {
 
   return {
     lineDetails: lineDetails,
+    unknownCount: unknownCount, // ingredients left out of every total below
     ingredientsTotal: ingredientsTotal,
     extrasTotal: extrasTotal,
     totalBaseCost: totalBaseCost,
@@ -54,6 +58,51 @@ function computeRecipeFinancials(recipe) {
     costPerServing: totalBaseCost / servings,
     pricePerServing: sellingPrice / servings
   };
+}
+
+// A total with ingredients left out can only be higher, so say "At least".
+function formatRecipeTotal(amount, fin) {
+  return (fin.unknownCount > 0 ? 'At least ' : '') + formatMoney(amount);
+}
+
+function describeUnknownCosts(count) {
+  return count === 1 ? '1 ingredient has no cost' : count + ' ingredients have no cost';
+}
+
+function lineCostText(row) {
+  return row.problem ? 'Cost unknown' : formatMoney(row.lineCost);
+}
+
+function lineCostClass(row) {
+  return 'font-mono text-sm font-bold ' + (row.problem ? 'text-red-700' : 'text-espresso');
+}
+
+function lineNoteText(row, sharePct) {
+  if (row.problem) return '';
+  return (row.note ? row.note + ' · ' : '') + sharePct + '%';
+}
+
+function findDeletedIngredient(ingredientId) {
+  return state.recentlyDeleted.find(function (entry) {
+    return entry.kind === 'pantry' && entry.item.id === ingredientId;
+  });
+}
+
+// Says why a row has no cost and how to fix it. Empty when nothing is wrong.
+function lineProblemHtml(row) {
+  if (!row.ingredient) {
+    var deleted = findDeletedIngredient(row.ingredientId);
+    if (!deleted) return 'This ingredient was deleted. Choose another one.';
+    return '"' + escapeHtml(deleted.item.name) + '" was deleted. Choose another ingredient or ' +
+      '<button type="button" onclick="restoreDeleted(\'' + deleted.id + '\')" class="py-1 font-semibold underline">restore it</button>.';
+  }
+  if (row.problem === 'units') {
+    var fix = isSoldByPiece(row.ingredient)
+      ? 'Change the unit to pcs.'
+      : 'Change the unit to a weight or volume, such as ' + row.ingredient.packUnit + '.';
+    return 'Your pantry has this in ' + row.ingredient.packUnit + ', which cannot be compared with ' + row.unit + '. ' + fix;
+  }
+  return '';
 }
 
 function renderCalculator() {
@@ -123,12 +172,16 @@ function renderRecipeRows() {
       var selected = p.id === row.ingredientId ? 'selected' : '';
       return '<option value="' + p.id + '" ' + selected + '>' + escapeHtml(p.name) + ' (' + p.packQty + p.packUnit + ' @ ' + formatMoney(p.packPrice) + ')</option>';
     }).join('');
+    // Without this, the browser would show the first pantry item as if it were chosen.
+    if (!row.ingredient) {
+      optionsHtml = '<option value="" selected disabled>Deleted – choose another</option>' + optionsHtml;
+    }
 
     var unitOptions = unitsList.map(function (u) {
       return '<option value="' + u + '" ' + (u === row.unit ? 'selected' : '') + '>' + u + '</option>';
     }).join('');
 
-    var noteText = (row.note ? row.note + ' · ' : '') + sharePct + '%';
+    var problemHtml = lineProblemHtml(row);
 
     return (
       '<div class="group bg-alabaster/70 hover:bg-alabaster border border-warmBorder rounded-xl p-3 transition">' +
@@ -150,8 +203,8 @@ function renderRecipeRows() {
             '</select>' +
           '</div>' +
           '<div class="order-3 sm:order-none col-span-4 sm:col-span-2 text-right">' +
-            '<div id="line-cost-' + row.id + '" class="font-mono text-sm font-bold text-espresso">' + formatMoney(row.lineCost) + '</div>' +
-            '<div id="line-note-' + row.id + '" class="text-[10px] font-mono text-warmMuted">' + noteText + '</div>' +
+            '<div id="line-cost-' + row.id + '" class="' + lineCostClass(row) + '">' + lineCostText(row) + '</div>' +
+            '<div id="line-note-' + row.id + '" class="text-[10px] font-mono text-warmMuted">' + lineNoteText(row, sharePct) + '</div>' +
           '</div>' +
           '<div class="order-2 sm:order-none col-span-2 sm:col-span-1 self-end sm:self-auto pb-1 sm:pb-0 text-right">' +
             '<button type="button" onclick="removeRecipeRow(\'' + row.id + '\')" title="Remove ingredient" class="p-1.5 rounded-lg text-warmMuted hover:text-red-600 hover:bg-red-50 transition">' +
@@ -159,6 +212,7 @@ function renderRecipeRows() {
             '</button>' +
           '</div>' +
         '</div>' +
+        '<div id="line-problem-' + row.id + '" class="mt-2 text-xs text-red-700' + (problemHtml ? '' : ' hidden') + '">' + problemHtml + '</div>' +
         '<div class="mt-2 h-1 w-full bg-warmBorder/60 rounded-full overflow-hidden">' +
           '<div id="line-bar-' + row.id + '" class="h-full bg-terracotta/70 rounded-full transition-all duration-200" style="width: ' + Math.min(100, sharePct) + '%"></div>' +
         '</div>' +
@@ -178,14 +232,29 @@ function updateSummaryPanelOnly() {
     var sharePct = fin.ingredientsTotal > 0
       ? Math.round((row.lineCost / fin.ingredientsTotal) * 100)
       : 0;
-    if (costEl) costEl.textContent = formatMoney(row.lineCost);
-    if (noteEl) noteEl.textContent = (row.note ? row.note + ' · ' : '') + sharePct + '%';
+    var problemEl = document.getElementById('line-problem-' + row.id);
+    if (costEl) {
+      costEl.textContent = lineCostText(row);
+      costEl.className = lineCostClass(row);
+    }
+    if (noteEl) noteEl.textContent = lineNoteText(row, sharePct);
+    if (problemEl) {
+      var problemHtml = lineProblemHtml(row);
+      problemEl.innerHTML = problemHtml;
+      problemEl.classList.toggle('hidden', !problemHtml);
+    }
     if (barEl) barEl.style.width = Math.min(100, sharePct) + '%';
   });
 
   var servings = Math.max(1, parseInt(rec.servings, 10) || 1);
   document.getElementById('servingBadge').textContent = servings + (servings === 1 ? ' serving' : ' servings');
-  document.getElementById('summaryIngredientsCost').textContent = formatMoney(fin.ingredientsTotal);
+  var incomplete = fin.unknownCount > 0;
+  var warningEl = document.getElementById('summaryCostWarning');
+  warningEl.classList.toggle('hidden', !incomplete);
+  warningEl.textContent = incomplete
+    ? describeUnknownCosts(fin.unknownCount) + ', so the real cost and price are higher. Fix the rows marked "Cost unknown".'
+    : '';
+  document.getElementById('summaryIngredientsCost').textContent = formatRecipeTotal(fin.ingredientsTotal, fin);
 
   var extrasRow = document.getElementById('summaryExtrasRow');
   if (rec.includeExtras) {
@@ -195,12 +264,13 @@ function updateSummaryPanelOnly() {
     extrasRow.classList.add('hidden');
   }
 
-  document.getElementById('summaryTotalBaseCost').textContent = formatMoney(fin.totalBaseCost);
+  document.getElementById('summaryTotalBaseCost').textContent = formatRecipeTotal(fin.totalBaseCost, fin);
+  document.getElementById('summaryPriceAtLeast').classList.toggle('hidden', !incomplete);
   document.getElementById('summarySellingPrice').textContent = formatMoney(fin.sellingPrice);
-  document.getElementById('summaryPricePerServing').textContent = formatMoney(fin.pricePerServing);
-  document.getElementById('summaryCostPerServing').textContent = 'Cost: ' + formatMoney(fin.costPerServing);
-  document.getElementById('summaryNetProfit').textContent = '+' + formatMoney(fin.netProfit);
-  document.getElementById('summaryMarginBadge').textContent = fin.actualMarginPct.toFixed(1) + '% margin';
+  document.getElementById('summaryPricePerServing').textContent = formatRecipeTotal(fin.pricePerServing, fin);
+  document.getElementById('summaryCostPerServing').textContent = 'Cost: ' + formatRecipeTotal(fin.costPerServing, fin);
+  document.getElementById('summaryNetProfit').textContent = incomplete ? '—' : '+' + formatMoney(fin.netProfit);
+  document.getElementById('summaryMarginBadge').textContent = incomplete ? 'Not known yet' : fin.actualMarginPct.toFixed(1) + '% margin';
 }
 
 function updateRecipeMeta(field, value) {
@@ -213,6 +283,21 @@ function updateRecipeMeta(field, value) {
   updateSummaryPanelOnly();
 }
 
+// What each row's quantity and unit were before it became pcs, by row id. Not saved.
+var amountBeforePieces = {};
+
+// Changes the row's unit to suit its new ingredient.
+function updateUnitAfterSwitch(row, ingredient) {
+  var earlier = amountBeforePieces[row.id];
+  // A new quantity was meant for the pieces, so the old unit no longer fits it.
+  var earlierUnit = earlier && earlier.qty === row.qty ? earlier.unit : '';
+  var newUnit = chooseUnitAfterSwitch(ingredient, row.unit, earlierUnit);
+  if (newUnit === 'pcs' && row.unit !== 'pcs') {
+    amountBeforePieces[row.id] = { qty: row.qty, unit: row.unit };
+  }
+  row.unit = newUnit;
+}
+
 function updateRecipeRow(rowId, field, value) {
   var row = state.currentRecipe.items.find(function (r) { return r.id === rowId; });
   if (!row) return;
@@ -221,9 +306,7 @@ function updateRecipeRow(rowId, field, value) {
   } else if (field === 'ingredientId') {
     row.ingredientId = value;
     var ing = state.pantry.find(function (p) { return p.id === value; });
-    if (ing && UNIT_META[ing.packUnit] && UNIT_META[ing.packUnit].family === 'count') {
-      row.unit = 'pcs';
-    }
+    if (ing) updateUnitAfterSwitch(row, ing);
     renderRecipeRows();
   } else {
     row[field] = value;
@@ -293,13 +376,15 @@ function updatePricingValue(val) {
 }
 
 function makeBlankRecipe() {
+  var first = state.pantry[0];
+  var byPiece = !!first && isSoldByPiece(first);
   return {
     id: 'rec-' + Date.now(),
     name: 'Untitled Catering Item',
     category: 'Cakes & Tortes',
     servings: 10,
-    items: state.pantry.length > 0 ? [
-      { id: 'row-' + Date.now(), ingredientId: state.pantry[0].id, qty: 100, unit: 'g' }
+    items: first ? [
+      { id: 'row-' + Date.now(), ingredientId: first.id, qty: byPiece ? 1 : 100, unit: byPiece ? 'pcs' : 'g' }
     ] : [],
     includeExtras: false,
     extras: { packaging: 0, labor: 0, overheadPct: 5 },
@@ -312,6 +397,7 @@ function makeBlankRecipe() {
 function createNewBlankRecipe() {
   askBeforeReplacingCosting(function () {
     state.currentRecipe = makeBlankRecipe();
+    state.blankRecipe = JSON.parse(JSON.stringify(state.currentRecipe));
     saveState();
     switchTab('calculator');
     showToast('Started a fresh recipe cost sheet');
@@ -329,7 +415,9 @@ function recipeContents(recipe) {
 function hasUnsavedCosting() {
   var current = recipeContents(state.currentRecipe);
   var saved = state.savedRecipes.find(function (r) { return r.id === state.currentRecipe.id; });
-  return current !== recipeContents(saved || makeBlankRecipe());
+  // Not a new blank recipe: its first row depends on the pantry, which may have changed since.
+  var startedAs = saved || state.blankRecipe;
+  return !startedAs || current !== recipeContents(startedAs);
 }
 
 // Runs replaceIt straight away if nothing would be lost, otherwise asks first.
@@ -393,22 +481,27 @@ function renderSavedMenu() {
           '</div>' +
           '<h3 class="font-serif text-lg font-bold text-espresso leading-snug">' + escapeHtml(rec.name) + '</h3>' +
           '<p class="text-xs text-warmMuted mt-1">' + rec.items.length + ' ingredients</p>' +
+          (fin.unknownCount > 0
+            ? '<p class="text-xs font-semibold text-red-700 mt-1">' + describeUnknownCosts(fin.unknownCount) + '. Open it to fix.</p>'
+            : '') +
           '<div class="mt-4 pt-4 border-t border-warmBorder grid grid-cols-2 gap-3">' +
             '<div class="bg-alabaster rounded-xl p-2.5">' +
               '<div class="text-[11px] text-warmMuted">Base Cost</div>' +
-              '<div class="font-mono text-sm font-bold text-espresso mt-0.5">' + formatMoney(fin.totalBaseCost) + '</div>' +
-              '<div class="text-[10px] font-mono text-warmMuted">' + formatMoney(fin.costPerServing) + ' / serving</div>' +
+              '<div class="font-mono text-sm font-bold text-espresso mt-0.5">' + formatRecipeTotal(fin.totalBaseCost, fin) + '</div>' +
+              '<div class="text-[10px] font-mono text-warmMuted">' + formatRecipeTotal(fin.costPerServing, fin) + ' / serving</div>' +
             '</div>' +
             '<div class="bg-sageLight rounded-xl p-2.5">' +
               '<div class="text-[11px] text-sage font-medium">Menu Price</div>' +
-              '<div class="font-mono text-sm font-bold text-sage mt-0.5">' + formatMoney(fin.sellingPrice) + '</div>' +
-              '<div class="text-[10px] font-mono text-sage">' + formatMoney(fin.pricePerServing) + ' / serving</div>' +
+              '<div class="font-mono text-sm font-bold text-sage mt-0.5">' + formatRecipeTotal(fin.sellingPrice, fin) + '</div>' +
+              '<div class="text-[10px] font-mono text-sage">' + formatRecipeTotal(fin.pricePerServing, fin) + ' / serving</div>' +
             '</div>' +
           '</div>' +
         '</div>' +
         '<div class="mt-4 pt-3 border-t border-warmBorder flex items-center justify-between gap-2">' +
           '<div class="text-xs font-mono font-semibold text-sage">' +
-            'Profit: +' + formatMoney(fin.netProfit) + ' (' + fin.actualMarginPct.toFixed(0) + '%)' +
+            (fin.unknownCount > 0
+              ? 'Profit: —'
+              : 'Profit: +' + formatMoney(fin.netProfit) + ' (' + fin.actualMarginPct.toFixed(0) + '%)') +
           '</div>' +
           '<div class="flex items-center gap-1.5">' +
             '<button type="button" onclick="loadRecipeIntoCalculator(\'' + rec.id + '\')" class="px-3 py-1.5 rounded-lg bg-espresso text-white text-xs font-semibold hover:bg-espresso/90 transition">' +
